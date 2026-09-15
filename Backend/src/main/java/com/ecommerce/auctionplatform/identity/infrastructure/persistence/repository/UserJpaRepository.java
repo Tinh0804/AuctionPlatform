@@ -11,6 +11,7 @@ import java.util.UUID;
 @Repository
 interface UserJpaRepository extends JpaRepository<UserEntity, UUID>, JpaSpecificationExecutor<UserEntity> {
         Optional<UserEntity> findByAccountId(UUID accountId);
+        Optional<UserEntity> findByEmail(String email);
         Optional<UserEntity> findFirstByAccountRoleId(UUID roleId);
         Boolean existsByPhone(String phone);
         Boolean existsByEmail(String email);

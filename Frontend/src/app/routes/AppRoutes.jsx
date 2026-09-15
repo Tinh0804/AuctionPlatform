@@ -16,6 +16,8 @@ import AuctionDetail from '@/pages/public/AuctionDetail';
 // Auth pages
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
+import OAuthCallbackPage from '@/pages/auth/OAuthCallbackPage';
+
 
 import ProfileLayout from '@/pages/bidder/profile/ProfileLayout';
 import PersonalPage from '@/pages/bidder/profile/PersonalPage';
@@ -50,9 +52,11 @@ const AppRoutes = () => {
   return (
     <Routes>
       {/* ── Auth Layout ── */}
+
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/oauth2/callback/:provider" element={<OAuthCallbackPage />} />
       </Route>
 
       {/* ── Admin Login ── */}

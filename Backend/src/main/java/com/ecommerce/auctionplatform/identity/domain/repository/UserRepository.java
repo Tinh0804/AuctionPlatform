@@ -13,6 +13,7 @@ public interface UserRepository {
     Optional<User> findById(UUID id);
     List<User> findAllById(Iterable<UUID> ids);
     Optional<User> findByAccountId(UUID accountId);
+    Optional<User> findByEmail(String email);
     Optional<User> findFirstByAccountRoleId(UUID roleId);
     Optional<User> findFirstByAccountRoleName(String roleName);
     List<User> findAll();

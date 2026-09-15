@@ -5,6 +5,7 @@ import com.ecommerce.auctionplatform.shared.application.exception.ErrorCode;
 import com.ecommerce.auctionplatform.shared.application.exception.FileStorageException;
 import com.ecommerce.auctionplatform.shared.domain.exception.DomainException;
 import com.ecommerce.auctionplatform.shared.presentation.response.APIResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -13,6 +14,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.http.HttpStatus;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandle {
 
     @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class})
@@ -56,6 +58,16 @@ public class GlobalExceptionHandle {
                 .body(APIResponse.builder()
                         .status(errorCode.getStatus())
                         .message(errorCode.getMessage())
+                        .build());
+    }
+    @ExceptionHandler(value = Exception.class)
+    public ResponseEntity<APIResponse> handleGenericException(Exception exception) {
+        log.error("Unhandled exception: {}", exception.getMessage(), exception);
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(APIResponse.builder()
+                        .status(500)
+                        .message("Internal error: " + exception.getMessage())
                         .build());
     }
 }

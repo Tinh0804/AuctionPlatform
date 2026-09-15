@@ -21,4 +21,6 @@ public interface AuthUseCase {
     void logout(String refreshToken);
 
     boolean introspect(String token);
+
+    AuthenticationResponse oauthExchange(com.ecommerce.auctionplatform.identity.application.dto.command.ExchangeTokenCommand command);
 }

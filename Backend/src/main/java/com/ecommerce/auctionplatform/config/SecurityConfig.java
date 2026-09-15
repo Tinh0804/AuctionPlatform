@@ -45,6 +45,7 @@ public class SecurityConfig {
                         "/auth/login",
                         "/auth/register",
                         "/auth/refresh",
+                        "/auth/oauth2/external-login",
                         "/actuator/health",
                         "/actuator/health/**",
                         "/customer/register",

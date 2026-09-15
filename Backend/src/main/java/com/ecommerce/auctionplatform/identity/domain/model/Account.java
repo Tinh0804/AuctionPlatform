@@ -39,4 +39,9 @@ public class Account {
     public void deactivate() {
         this.isActive = false;
     }
+
+    public void linkProvider(ProviderType provider, String providerId) {
+        this.provider = provider;
+        this.providerId = providerId;
+    }
 }

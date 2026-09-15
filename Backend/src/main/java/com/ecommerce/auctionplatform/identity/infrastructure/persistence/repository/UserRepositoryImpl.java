@@ -41,6 +41,11 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByEmail(String email) {
+        return jpaRepository.findByEmail(email).map(mapper::toDomain);
+    }
+
+    @Override
     public Optional<User> findFirstByAccountRoleId(UUID roleId) {
         return jpaRepository.findFirstByAccountRoleId(roleId).map(mapper::toDomain);
     }

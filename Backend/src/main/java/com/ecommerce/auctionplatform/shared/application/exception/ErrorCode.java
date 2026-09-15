@@ -57,7 +57,8 @@ public enum ErrorCode {
     CATEGORY_NOT_FOUND(404, "Category not found"),
     ADDRESS_NOT_FOUND(404, "Address not found"),
     NOTIFICATION_NOT_FOUND(404, "Notification not found"),
-    INVALID_STATUS(400, "Invalid status");
+    INVALID_STATUS(400, "Invalid status"),
+    EXCHANGE_TOKEN_FAIL(400, "Failed to exchange token");
 
     private final String message;
     private final int status;

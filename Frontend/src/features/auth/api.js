@@ -11,6 +11,9 @@ export const register = (data) =>
 export const refreshToken = (token, refreshTokenValue) =>
   apiClient.post('/auth/refresh', { token, refreshToken: refreshTokenValue }).then((r) => r.data);
 
+export const oauthLogin = (payload) =>
+  apiClient.post('/auth/oauth2/external-login', payload).then((r) => r.data);
+
 
 export const getMyInfo = () =>
   apiClient.get('/users/my-info').then((r) => r.data);
@@ -53,6 +56,7 @@ export const authApi = {
   login,
   register,
   refreshToken,
+  oauthLogin,
   getMyInfo,
   logout,
   getNotifications,

@@ -75,6 +75,18 @@ public class AuthenticationController {
                 .build();
     }
 
-
-
+    @PostMapping("/oauth2/external-login")
+    APIResponse<AuthenticationResponse> oauthExchangeToken(@RequestBody com.ecommerce.auctionplatform.identity.presentation.dto.request.ExchangeTokenRequest request) {
+        AuthenticationResponse response = responseMapper.toAuthenticationResponse(
+                authenticationUseCase.oauthExchange(com.ecommerce.auctionplatform.identity.application.dto.command.ExchangeTokenCommand.builder()
+                        .code(request.getCode())
+                        .provider(request.getProvider())
+                        .redirectUri(request.getRedirectUri())
+                        .build()));
+        return APIResponse.<AuthenticationResponse>builder()
+                .result(response)
+                .status(200)
+                .message("Login successful")
+                .build();
+    }
 }

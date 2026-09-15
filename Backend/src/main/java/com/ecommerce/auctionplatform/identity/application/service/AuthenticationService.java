@@ -45,6 +45,7 @@ public class AuthenticationService implements AuthUseCase {
     private final CurrentUserProvider currentUserProvider;
     private final UserMapper userMapper;
     private final AccountMapper accountMapper;
+    private final OAuth2ExchangeService oAuth2ExchangeService;
 
     @Override
     @Transactional
@@ -168,5 +169,10 @@ public class AuthenticationService implements AuthUseCase {
         if (remainingMillis > 0) {
             tokenBlacklist.add(token, remainingMillis);
         }
+    }
+
+    @Override
+    public AuthenticationResponse oauthExchange(com.ecommerce.auctionplatform.identity.application.dto.command.ExchangeTokenCommand command) {
+        return oAuth2ExchangeService.exchange(command);
     }
 }
