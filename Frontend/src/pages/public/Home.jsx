@@ -7,6 +7,8 @@ import Skeleton from '@/shared/ui/Skeleton';
 import { useScrollAnimation } from '@/shared/hooks/useScrollAnimation';
 import { useRipple, useMagnetic } from '@/shared/hooks/useRipple';
 import { Gavel, ShieldCheck, Truck, ArrowRight, Clock, Award, Users } from 'lucide-react';
+import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,7 +29,7 @@ const heroWords = ['nghệ thuật', 'thời trang', 'công nghệ', 'xe sưu t�
 const heroSlides = [
     ['https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1800&q=85', 'Không gian đấu giá đa dạng từ thời trang đến xe sưu tầm'],
     ['https://images.unsplash.com/photo-1523779917675-b6ed3a42a561?auto=format&fit=crop&w=1800&q=85', 'Bộ sưu tập đấu giá công nghệ và thời trang'],
-    ['https://images.unsplash.com/photo-1577083552431-6e5fd01988a5?auto=format&fit=crop&w=1800&q=85', 'Bộ sưu tập đấu giá nghệ thuật, thiết kế và xe'],
+    ['https://images.unsplash.com/photo-1561214115-f2f134cc4912?auto=format&fit=crop&w=1800&q=85', 'Bộ sưu tập đấu giá nghệ thuật, thiết kế và xe'],
 ];
 
 const getStatusText = (status) => {
@@ -214,8 +216,8 @@ export default function Home() {
 
         return (
         <Link to={`/auctions/${auc.id}`} className="group block">
-            <article className="overflow-hidden rounded-2xl border border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_12px_38px_rgba(28,24,21,0.055)] transition-all duration-400 hover:border-[#9A6A2F]/30 hover:shadow-[0_20px_50px_rgba(28,24,21,0.1)]">
-                <div className="grid md:grid-cols-[210px_1fr_220px] md:items-stretch">
+            <Card className="p-0 md:p-0 overflow-hidden border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_12px_38px_rgba(28,24,21,0.055)] hover:border-[#9A6A2F]/30 hover:shadow-[0_20px_50px_rgba(28,24,21,0.1)] transition-all duration-400">
+                <div className="grid md:grid-cols-[210px_1fr_220px] md:items-stretch h-full">
                     <div className="relative h-56 overflow-hidden bg-[#F8F1E6] md:h-full md:min-h-[178px]">
                         {coverImageUrl ? (
                             <img 
@@ -277,7 +279,7 @@ export default function Home() {
                         </span>
                     </div>
                 </div>
-            </article>
+            </Card>
         </Link>
         );
     };
@@ -323,7 +325,7 @@ export default function Home() {
                                 src={heroSlides[heroSlide][0]}
                                 alt={heroSlides[heroSlide][1]}
                                 className="auction-hero-slide-reveal"
-                                fetchPriority={heroSlide === 0 ? 'high' : 'auto'}
+                                fetchpriority={heroSlide === 0 ? 'high' : 'auto'}
                             />
                             <div className="auction-image-meta">
                                 <span><i /> Đang mở phiên</span>
@@ -355,7 +357,7 @@ export default function Home() {
                     ].map(([Icon, number, title, copy]) => (
                         <div key={title} className="home-standard-item">
                             <span className="home-standard-icon">
-                                <Icon className="h-[18px] w-[18px]" />
+                                <Icon className="h-6 w-6" />
                             </span>
                             <div>
                                 <span className="home-standard-number">{number}</span>
@@ -399,11 +401,11 @@ export default function Home() {
                             ['https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=800&q=80', 'Bình nguyệt men lam', 'Gốm sứ · Thế kỷ XIX', 'TC–CER–019'],
                             ['https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80', 'Tủ sơn son thếp vàng', 'Nội thất cung đình', 'TC–FUR–041'],
                             ['https://images.unsplash.com/photo-1561214115-f2f134cc4912?auto=format&fit=crop&w=800&q=80', 'Tượng Quan Âm đồng cổ', 'Điêu khắc · Đồng patina', 'TC–SCU–026'],
-                            ['https://images.unsplash.com/photo-1577083552431-6e5fd01988a5?auto=format&fit=crop&w=800&q=80', 'Trống đồng Đông Sơn', 'Khảo cổ · Văn hóa Việt', 'TC–ARC–008'],
+                            ['https://images.unsplash.com/photo-1599839619722-39751411ea63?auto=format&fit=crop&w=800&q=80', 'Trống đồng Đông Sơn', 'Khảo cổ · Văn hóa Việt', 'TC–ARC–008'],
                             ['https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=800&q=80', 'Sơn mài phong cảnh', 'Mỹ thuật Đông Dương', 'TC–ART–057'],
                             ['https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=800&q=80', 'Ghế học giả gỗ trắc', 'Thiết kế · Đầu thế kỷ XX', 'TC–FUR–063'],
                         ].map(([image, title, category, code], index) => (
-                            <figure key={image} className={`museum-plate museum-plate-${index + 1}`}>
+                            <figure key={code} className={`museum-plate museum-plate-${index + 1}`}>
                                 <div className="museum-plate-image">
                                     <img src={image} alt={title} loading="lazy" />
                                     <span>{String(index + 1).padStart(2, '0')}</span>
@@ -456,37 +458,68 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="flex gap-2 overflow-x-auto py-8">
-                        {statusFilters.map(sf => (
-                            <button key={sf.value} onClick={() => updateFilter('status', sf.value)} className={`shrink-0 rounded-full px-5 py-2.5 text-xs font-bold transition-colors ${currentStatus === sf.value ? 'bg-[#1c1815] text-white' : 'border border-[#1c1815]/10 bg-white/45 text-[#746b62] hover:border-[#9A6A2F]/30 hover:text-[#9A6A2F]'}`}>
-                                {sf.label}
-                            </button>
-                        ))}
-                        {categories.slice(0, 4).map(c => (
-                            <button key={c.id} onClick={() => updateFilter('category_id', c.id)} className={`shrink-0 rounded-full px-5 py-2.5 text-xs font-bold transition-colors ${String(currentCategory) === String(c.id) ? 'bg-[#9A6A2F] text-white' : 'border border-[#1c1815]/10 bg-white/45 text-[#746b62] hover:border-[#9A6A2F]/30 hover:text-[#9A6A2F]'}`}>
-                                {c.name}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div ref={sectionRef}>
-                        {loading ? (
-                            <Skeleton.List count={6} />
-                        ) : (
-                            auctions.length ? (
-                                <div className="space-y-5">
-                                    {auctions.map((auc, index) => (
-                                        <AuctionListItem key={auc.id} auc={auc} index={index} />
+                    <div className="grid gap-10 pt-10 lg:grid-cols-12">
+                        {/* Cột trái: Bộ lọc */}
+                        <aside className="lg:col-span-3 space-y-10">
+                            <div>
+                                <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#746b62]">Trạng thái</h3>
+                                <div className="flex flex-col gap-1.5">
+                                    {statusFilters.map(sf => (
+                                        <button 
+                                            key={sf.value} 
+                                            onClick={() => updateFilter('status', sf.value)} 
+                                            className={`text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-300 ${currentStatus === sf.value ? 'bg-[#1c1815] text-[#f2ece2] font-semibold shadow-[0_4px_12px_rgba(28,24,21,0.12)]' : 'text-[#1c1815] hover:bg-[#1c1815]/5 hover:translate-x-1'}`}
+                                        >
+                                            {sf.label}
+                                        </button>
                                     ))}
                                 </div>
-                            ) : (
-                                <div className="rounded-2xl border border-[#1c1815]/10 bg-white/45 px-6 py-16 text-center">
-                                    <Gavel className="mx-auto h-8 w-8 text-[#9A6A2F]/50" />
-                                    <p className="mt-4 text-sm font-semibold text-[#1c1815]">Chưa có phiên đấu giá phù hợp.</p>
-                                    <p className="mt-2 text-xs text-[#746b62]">Thử chọn trạng thái hoặc danh mục khác.</p>
+                            </div>
+                            
+                            {categories.length > 0 && (
+                                <div>
+                                    <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#746b62]">Danh mục</h3>
+                                    <div className="flex flex-col gap-1.5">
+                                        <button 
+                                            onClick={() => updateFilter('category_id', '')} 
+                                            className={`text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-300 ${!currentCategory ? 'bg-[#1c1815] text-[#f2ece2] font-semibold shadow-[0_4px_12px_rgba(28,24,21,0.12)]' : 'text-[#1c1815] hover:bg-[#1c1815]/5 hover:translate-x-1'}`}
+                                        >
+                                            Tất cả danh mục
+                                        </button>
+                                        {categories.map(c => (
+                                            <button 
+                                                key={c.id} 
+                                                onClick={() => updateFilter('category_id', c.id)} 
+                                                className={`text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-300 ${String(currentCategory) === String(c.id) ? 'bg-[#1c1815] text-[#f2ece2] font-semibold shadow-[0_4px_12px_rgba(28,24,21,0.12)]' : 'text-[#1c1815] hover:bg-[#1c1815]/5 hover:translate-x-1'}`}
+                                            >
+                                                {c.name}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                            )
-                        )}
+                            )}
+                        </aside>
+
+                        {/* Cột phải: Danh sách */}
+                        <div className="lg:col-span-9" ref={sectionRef}>
+                            {loading ? (
+                                <Skeleton.List count={6} />
+                            ) : (
+                                auctions.length ? (
+                                    <div className="space-y-5">
+                                        {auctions.map((auc, index) => (
+                                            <AuctionListItem key={auc.id} auc={auc} index={index} />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-2xl border border-[#1c1815]/10 bg-white/45 px-6 py-16 text-center">
+                                        <Gavel className="mx-auto h-8 w-8 text-[#9A6A2F]/50" />
+                                        <p className="mt-4 text-sm font-semibold text-[#1c1815]">Chưa có phiên đấu giá phù hợp.</p>
+                                        <p className="mt-2 text-xs text-[#746b62]">Thử chọn trạng thái hoặc danh mục khác.</p>
+                                    </div>
+                                )
+                            )}
+                        </div>
                     </div>
                 </div>
             </section>

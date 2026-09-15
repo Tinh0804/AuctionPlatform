@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Package, Truck, Star } from 'lucide-react';
 import apiClient from '@/shared/api/apiClient';
+import { Card } from '@/shared/ui/Card';
+import { Button } from '@/shared/ui/Button';
 
 export default function OrdersPage() {
     const navigate = useNavigate();
@@ -75,15 +77,15 @@ export default function OrdersPage() {
 
     const StatusBadge = ({ status }) => {
         const map = {
-            'PENDING_PAYMENT': { label: 'Chờ thanh toán', cls: 'bg-amber-500/10 text-amber-600 border-amber-400/30' },
-            'PAID':            { label: 'Đã thanh toán',  cls: 'bg-blue-500/10 text-blue-500 border-blue-400/20' },
-            'SHIPPING':        { label: 'Đang giao hàng', cls: 'bg-sky-500/10 text-sky-400 border-sky-400/20' },
-            'COMPLETED':       { label: 'Hoàn thành',    cls: 'bg-emerald-500/10 text-emerald-500 border-emerald-400/20' },
-            'CANCELLED':       { label: 'Đã hủy',        cls: 'bg-red-500/10 text-red-400 border-red-400/20' },
-            'DISPUTED':        { label: 'Tranh chấp',    cls: 'bg-orange-500/10 text-orange-400 border-orange-400/20' },
+            'PENDING_PAYMENT': { label: 'Chờ thanh toán', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+            'PAID':            { label: 'Đã thanh toán',  cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+            'SHIPPING':        { label: 'Đang giao hàng', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+            'COMPLETED':       { label: 'Hoàn thành',    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            'CANCELLED':       { label: 'Đã hủy',        cls: 'bg-red-50 text-red-700 border-red-200' },
+            'DISPUTED':        { label: 'Tranh chấp',    cls: 'bg-orange-50 text-orange-700 border-orange-200' },
         };
-        const { label, cls } = map[status] || { label: status, cls: 'bg-white/5 text-[#2F2418]/60 border-white/10' };
-        return <span className={`text-xs font-bold px-2.5 py-1 border ${cls}`}>{label}</span>;
+        const { label, cls } = map[status] || { label: status, cls: 'bg-black/5 text-[#746b62] border-black/10' };
+        return <span className={`text-[10px] uppercase tracking-[0.1em] font-bold px-3 py-1.5 border rounded-full whitespace-nowrap ${cls}`}>{label}</span>;
     };
 
     return (
@@ -154,121 +156,123 @@ export default function OrdersPage() {
                 </div>
             )}
 
-            <div className="bg-[#FFF8ED] border border-[#9A6A2F]/20 p-8 shadow-[0_28px_90px_rgba(47,36,24,0.10)]">
-                <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 border-b border-[#9A6A2F]/15 pb-4">
-                    <h3 className="font-serif text-2xl text-[#2F2418] flex items-center gap-2">
+            <Card className="bg-[#fffdf8] p-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 border-b border-[#1c1815]/10 pb-4">
+                    <h3 className="font-serif text-2xl text-[#1c1815] flex items-center gap-3">
                         <Package className="w-6 h-6 text-[#9A6A2F]" /> Đơn Hàng Của Tôi
                     </h3>
-                    <div className="flex bg-[#F8F1E6] p-1 border border-[#9A6A2F]/25 w-full md:w-auto">
-                        <button onClick={() => setActiveTab('purchases')} className={`flex-1 md:w-32 py-2 text-xs font-bold transition-colors ${activeTab === 'purchases' ? 'bg-[#9A6A2F] text-[#F8F1E6]' : 'text-[#2F2418]/60 hover:text-[#2F2418]'}`}>Đơn Mua</button>
-                        <button onClick={() => setActiveTab('sales')} className={`flex-1 md:w-32 py-2 text-xs font-bold transition-colors ${activeTab === 'sales' ? 'bg-[#9A6A2F] text-[#F8F1E6]' : 'text-[#2F2418]/60 hover:text-[#2F2418]'}`}>Đơn Bán</button>
+                    <div className="flex bg-[#f2ece2] p-1.5 rounded-lg border border-[#1c1815]/5 w-full md:w-auto">
+                        <button onClick={() => setActiveTab('purchases')} className={`flex-1 md:w-32 py-2 text-xs font-bold transition-all rounded-md ${activeTab === 'purchases' ? 'bg-[#fffdf8] text-[#1c1815] shadow-sm' : 'text-[#746b62] hover:text-[#1c1815]'}`}>Đơn Mua</button>
+                        <button onClick={() => setActiveTab('sales')} className={`flex-1 md:w-32 py-2 text-xs font-bold transition-all rounded-md ${activeTab === 'sales' ? 'bg-[#fffdf8] text-[#1c1815] shadow-sm' : 'text-[#746b62] hover:text-[#1c1815]'}`}>Đơn Bán</button>
                     </div>
                 </div>
 
                 {activeTab === 'purchases' && (
-                    <div className="bg-[#FFF8ED] border border-[#9A6A2F]/20 overflow-hidden shadow-[0_28px_90px_rgba(47,36,24,0.10)]">
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="bg-[#F8F1E6] border-b border-[#9A6A2F]/15">
-                                        <th className="text-left text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Sản phẩm</th>
-                                        <th className="text-left text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Ngày</th>
-                                        <th className="text-right text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Tổng tiền</th>
-                                        <th className="text-center text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Trạng thái</th>
-                                        <th className="text-center text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Hành động</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {purchases.map(p => (
-                                        <tr key={p.id} className="border-b border-[#9A6A2F]/8 hover:bg-[#9A6A2F]/5 transition-colors">
-                                            <td className="px-5 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    {p.productImageUrl && <img src={p.productImageUrl} alt={p.productName} className="w-10 h-10 object-cover rounded border border-[#9A6A2F]/15" />}
-                                                    <div>
-                                                        <p className="text-sm font-semibold text-[#2F2418]">{p.productName || 'N/A'}</p>
-                                                        {p.sellerName && <p className="text-xs text-[#2F2418]/45">Bán bởi: {p.sellerName}</p>}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-5 py-4 text-xs text-[#2F2418]/50">{p.createdAt ? new Date(p.createdAt).toLocaleDateString('vi-VN') : '-'}</td>
-                                            <td className="px-5 py-4 text-sm text-right font-bold text-[#9A6A2F]">{(p.totalAmount || 0).toLocaleString('vi-VN')} đ</td>
-                                            <td className="px-5 py-4 text-center"><StatusBadge status={p.status} /></td>
-                                            <td className="px-5 py-4 text-center">
+                    <div className="space-y-4 mt-6">
+                        {purchases.length === 0 ? (
+                            <div className="py-16 text-center text-sm text-[#746b62] bg-[#f2ece2]/30 rounded-xl">Chưa có đơn mua nào</div>
+                        ) : (
+                            purchases.map(p => (
+                                <Card key={p.id} className="flex flex-col md:flex-row gap-4 p-5 items-start md:items-center justify-between border border-[#1c1815]/5 hover:border-[#1c1815]/20 hover:shadow-md transition-all bg-[#fffdf8]">
+                                    <div className="flex gap-4 items-center w-full md:w-auto">
+                                        {p.productImageUrl ? (
+                                            <img src={p.productImageUrl} alt={p.productName} className="w-20 h-20 object-cover rounded-lg border border-[#1c1815]/5" />
+                                        ) : (
+                                            <div className="w-20 h-20 bg-[#f2ece2] rounded-lg flex items-center justify-center">
+                                                <Package className="w-8 h-8 text-[#746b62]/50" />
+                                            </div>
+                                        )}
+                                        <div className="flex-1">
+                                            <p className="text-lg font-serif text-[#1c1815] line-clamp-1">{p.productName || 'N/A'}</p>
+                                            {p.sellerName && <p className="text-xs text-[#746b62] mt-1">Bán bởi: <span className="font-semibold text-[#1c1815]">{p.sellerName}</span></p>}
+                                            <p className="text-xs text-[#746b62] mt-1">{p.createdAt ? new Date(p.createdAt).toLocaleDateString('vi-VN') : '-'}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex flex-col md:flex-row items-start md:items-center gap-6 w-full md:w-auto mt-4 md:mt-0 pt-4 md:pt-0 border-t md:border-t-0 border-[#1c1815]/5">
+                                        <div className="text-left md:text-right">
+                                            <p className="text-[10px] text-[#746b62] font-bold uppercase tracking-wider mb-1">Tổng tiền</p>
+                                            <p className="text-lg font-serif font-bold text-[#1c1815]">{(p.totalAmount || 0).toLocaleString('vi-VN')} <span className="text-sm">đ</span></p>
+                                        </div>
+                                        
+                                        <div className="flex flex-col gap-3 min-w-[140px] items-start md:items-end">
+                                            <StatusBadge status={p.status} />
+                                            <div className="flex flex-wrap gap-2 w-full justify-start md:justify-end">
                                                 {p.status === 'PENDING_PAYMENT' && (
-                                                    <button onClick={() => navigate(`/orders/${p.id}/pay`)} className="bg-[#9A6A2F] text-[#F8F1E6] font-bold py-1.5 px-3 text-xs">Thanh toán</button>
+                                                    <Button onClick={() => navigate(`/orders/${p.id}/pay`)} variant="primary" className="py-1.5 px-3 text-xs w-full">Thanh toán</Button>
                                                 )}
                                                 {p.status === 'SHIPPING' && (
-                                                    <button onClick={() => setShowReviewModal(p.id)} className="py-1.5 px-3 text-xs font-bold text-[#9A6A2F] border border-[#9A6A2F]/25 hover:bg-[#9A6A2F]/10">Đã nhận hàng</button>
+                                                    <Button onClick={() => setShowReviewModal(p.id)} variant="outline" className="py-1.5 px-3 text-xs w-full">Đã nhận hàng</Button>
                                                 )}
                                                 {(p.status === 'PAID' || p.status === 'SHIPPING') && (
-                                                    <button onClick={() => navigate(`/orders/${p.id}/dispute`)} className="ml-1 py-1.5 px-3 text-xs font-bold text-orange-500 border border-orange-500/25 hover:bg-orange-500/10">Khiếu nại</button>
+                                                    <Button onClick={() => navigate(`/orders/${p.id}/dispute`)} variant="outline" className="py-1.5 px-3 text-xs w-full text-orange-600 border-orange-200 hover:bg-orange-50">Khiếu nại</Button>
                                                 )}
                                                 {p.status === 'COMPLETED' && !p.ratingScore && (
-                                                    <button onClick={() => setShowReviewModal(p.id)} className="py-1.5 px-3 text-xs font-bold text-[#9A6A2F] border border-[#9A6A2F]/25 hover:bg-[#9A6A2F]/10">Đánh giá</button>
+                                                    <Button onClick={() => setShowReviewModal(p.id)} variant="outline" className="py-1.5 px-3 text-xs w-full">Đánh giá</Button>
                                                 )}
                                                 {p.ratingScore && (
-                                                    <span className="py-1.5 px-3 text-xs font-bold text-amber-500">Đã đánh giá ⭐{p.ratingScore}</span>
+                                                    <span className="py-1.5 px-3 text-xs font-bold text-amber-500 w-full text-center md:text-right">Đã đánh giá ⭐{p.ratingScore}</span>
                                                 )}
-                                                {p.auctionId && <button onClick={() => navigate(`/auctions/${p.auctionId}`)} className="ml-1 py-1.5 px-3 text-xs text-[#2F2418]/50 border border-[#9A6A2F]/15 hover:text-[#9A6A2F]">Xem phiên</button>}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {purchases.length === 0 && (
-                                        <tr><td colSpan="5" className="px-5 py-16 text-center text-sm text-[#2F2418]/45">Chưa có đơn mua nào</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                                {p.auctionId && (
+                                                    <button onClick={() => navigate(`/auctions/${p.auctionId}`)} className="text-[10px] uppercase tracking-wider font-bold text-[#746b62] hover:text-[#1c1815] underline underline-offset-4 mt-2 w-full text-left md:text-right transition-colors">Xem phiên đấu giá</button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))
+                        )}
                     </div>
                 )}
 
                 {activeTab === 'sales' && (
-                    <div className="bg-[#FFF8ED] border border-[#9A6A2F]/20 overflow-hidden shadow-[0_28px_90px_rgba(47,36,24,0.10)]">
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="bg-[#F8F1E6] border-b border-[#9A6A2F]/15">
-                                        <th className="text-left text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Sản phẩm</th>
-                                        <th className="text-left text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Ngày</th>
-                                        <th className="text-right text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Tổng tiền</th>
-                                        <th className="text-center text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Trạng thái</th>
-                                        <th className="text-center text-xs font-bold text-[#9A6A2F] uppercase tracking-[0.2em] px-5 py-4">Hành động</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {sales.map(s => (
-                                        <tr key={s.id} className="border-b border-[#9A6A2F]/8 hover:bg-[#9A6A2F]/5 transition-colors">
-                                            <td className="px-5 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    {s.productImageUrl && <img src={s.productImageUrl} alt={s.productName} className="w-10 h-10 object-cover rounded border border-[#9A6A2F]/15" />}
-                                                    <div>
-                                                        <p className="text-sm font-semibold text-[#2F2418]">{s.productName || 'N/A'}</p>
-                                                        {s.buyerName && <p className="text-xs text-[#2F2418]/45">Mua bởi: {s.buyerName}</p>}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-5 py-4 text-xs text-[#2F2418]/50">{s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '-'}</td>
-                                            <td className="px-5 py-4 text-sm text-right font-bold text-[#9A6A2F]">{(s.totalAmount || 0).toLocaleString('vi-VN')} đ</td>
-                                            <td className="px-5 py-4 text-center"><StatusBadge status={s.status} /></td>
-                                            <td className="px-5 py-4 text-center">
+                    <div className="space-y-4 mt-6">
+                        {sales.length === 0 ? (
+                            <div className="py-16 text-center text-sm text-[#746b62] bg-[#f2ece2]/30 rounded-xl">Chưa có đơn bán nào</div>
+                        ) : (
+                            sales.map(s => (
+                                <Card key={s.id} className="flex flex-col md:flex-row gap-4 p-5 items-start md:items-center justify-between border border-[#1c1815]/5 hover:border-[#1c1815]/20 hover:shadow-md transition-all bg-[#fffdf8]">
+                                    <div className="flex gap-4 items-center w-full md:w-auto">
+                                        {s.productImageUrl ? (
+                                            <img src={s.productImageUrl} alt={s.productName} className="w-20 h-20 object-cover rounded-lg border border-[#1c1815]/5" />
+                                        ) : (
+                                            <div className="w-20 h-20 bg-[#f2ece2] rounded-lg flex items-center justify-center">
+                                                <Package className="w-8 h-8 text-[#746b62]/50" />
+                                            </div>
+                                        )}
+                                        <div className="flex-1">
+                                            <p className="text-lg font-serif text-[#1c1815] line-clamp-1">{s.productName || 'N/A'}</p>
+                                            {s.buyerName && <p className="text-xs text-[#746b62] mt-1">Mua bởi: <span className="font-semibold text-[#1c1815]">{s.buyerName}</span></p>}
+                                            <p className="text-xs text-[#746b62] mt-1">{s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '-'}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex flex-col md:flex-row items-start md:items-center gap-6 w-full md:w-auto mt-4 md:mt-0 pt-4 md:pt-0 border-t md:border-t-0 border-[#1c1815]/5">
+                                        <div className="text-left md:text-right">
+                                            <p className="text-[10px] text-[#746b62] font-bold uppercase tracking-wider mb-1">Tổng tiền</p>
+                                            <p className="text-lg font-serif font-bold text-[#1c1815]">{(s.totalAmount || 0).toLocaleString('vi-VN')} <span className="text-sm">đ</span></p>
+                                        </div>
+                                        
+                                        <div className="flex flex-col gap-3 min-w-[140px] items-start md:items-end">
+                                            <StatusBadge status={s.status} />
+                                            <div className="flex flex-wrap gap-2 w-full justify-start md:justify-end">
                                                 {s.status === 'PAID' && (
-                                                    <button onClick={() => setShowShippingModal(s.id)} className="bg-[#9A6A2F] text-[#F8F1E6] font-bold py-1.5 px-3 text-xs inline-flex items-center gap-1">
+                                                    <Button onClick={() => setShowShippingModal(s.id)} variant="primary" className="py-1.5 px-3 text-xs w-full gap-2">
                                                         <Truck className="w-3.5 h-3.5" /> Gửi hàng
-                                                    </button>
+                                                    </Button>
                                                 )}
-                                                {s.auctionId && <button onClick={() => navigate(`/auctions/${s.auctionId}`)} className="ml-1 py-1.5 px-3 text-xs text-[#2F2418]/50 border border-[#9A6A2F]/15 hover:text-[#9A6A2F]">Xem phiên</button>}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {sales.length === 0 && (
-                                        <tr><td colSpan="5" className="px-5 py-16 text-center text-sm text-[#2F2418]/45">Chưa có đơn bán nào</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                                {s.auctionId && (
+                                                    <button onClick={() => navigate(`/auctions/${s.auctionId}`)} className="text-[10px] uppercase tracking-wider font-bold text-[#746b62] hover:text-[#1c1815] underline underline-offset-4 mt-2 w-full text-left md:text-right transition-colors">Xem phiên đấu giá</button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))
+                        )}
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 }

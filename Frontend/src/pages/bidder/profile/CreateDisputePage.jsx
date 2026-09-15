@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AlertCircle, Upload, X, ArrowLeft } from 'lucide-react';
 import apiClient from '@/shared/api/apiClient';
+import { Card } from '@/shared/ui/Card';
+import { Button } from '@/shared/ui/Button';
 
 export default function CreateDisputePage() {
     const { orderId } = useParams();
@@ -84,31 +86,34 @@ export default function CreateDisputePage() {
 
     return (
         <div className="max-w-3xl mx-auto py-12 px-4">
-            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-[#9A6A2F] mb-6 hover:underline font-medium">
+            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-[#746b62] mb-6 hover:text-[#1c1815] transition-colors font-medium">
                 <ArrowLeft className="w-4 h-4" /> Quay lại
             </button>
             
-            <div className="bg-[#FFF8ED] border border-[#9A6A2F]/20 p-8 shadow-[0_28px_90px_rgba(47,36,24,0.10)]">
-                <h1 className="font-serif text-3xl text-[#2F2418] mb-6 flex items-center gap-2">
-                    <AlertCircle className="w-7 h-7 text-orange-500" /> Yêu cầu khiếu nại
+            <Card className="p-8 bg-[#fffdf8]">
+                <h1 className="font-serif text-3xl text-[#1c1815] mb-6 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center">
+                        <AlertCircle className="w-6 h-6 text-orange-600" />
+                    </div>
+                    Yêu cầu khiếu nại
                 </h1>
                 
-                <div className="bg-[#F8F1E6] p-4 border border-[#9A6A2F]/15 mb-8 flex gap-4">
-                    {order?.productImageUrl && <img src={order.productImageUrl} alt="Product" className="w-16 h-16 object-cover rounded border border-[#9A6A2F]/20" />}
-                    <div>
-                        <p className="font-semibold text-[#2F2418]">{order?.productName || "Sản phẩm"}</p>
-                        <p className="text-sm text-[#2F2418]/60">Mã đơn: {order?.trackingCode || orderId}</p>
-                        <p className="text-sm font-bold text-[#9A6A2F]">{(order?.totalAmount || 0).toLocaleString('vi-VN')} đ</p>
+                <div className="bg-[#f2ece2]/30 p-5 rounded-xl border border-[#1c1815]/5 mb-8 flex gap-4">
+                    {order?.productImageUrl && <img src={order.productImageUrl} alt="Product" className="w-16 h-16 object-cover rounded-lg border border-[#1c1815]/5" />}
+                    <div className="flex flex-col justify-center">
+                        <p className="font-serif font-bold text-lg text-[#1c1815]">{order?.productName || "Sản phẩm"}</p>
+                        <p className="text-xs text-[#746b62]">Mã đơn: <span className="font-semibold text-[#1c1815]">{order?.trackingCode || orderId}</span></p>
+                        <p className="text-sm font-bold text-[#1c1815] mt-1">{(order?.totalAmount || 0).toLocaleString('vi-VN')} đ</p>
                     </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="text-sm font-bold text-[#9A6A2F] mb-2 block">Lý do khiếu nại *</label>
+                        <label className="text-xs font-bold text-[#746b62] uppercase tracking-wider mb-2 block">Lý do khiếu nại *</label>
                         <select 
                             value={reason} 
                             onChange={(e) => setReason(e.target.value)}
-                            className="w-full bg-[#F8F1E6] border border-[#9A6A2F]/25 px-4 py-3 text-sm text-[#2F2418] focus:outline-none focus:ring-2 focus:ring-[#9A6A2F]/20"
+                            className="w-full bg-white border border-[#1c1815]/10 rounded-xl px-4 py-3 text-sm text-[#1c1815] focus:outline-none focus:ring-2 focus:ring-[#1c1815]/20 focus:border-[#1c1815]/30 transition-all"
                             required
                         >
                             <option value="">-- Chọn lý do --</option>
@@ -121,53 +126,53 @@ export default function CreateDisputePage() {
                     </div>
 
                     <div>
-                        <label className="text-sm font-bold text-[#9A6A2F] mb-2 block">Mô tả chi tiết</label>
+                        <label className="text-xs font-bold text-[#746b62] uppercase tracking-wider mb-2 block">Mô tả chi tiết</label>
                         <textarea 
                             rows="4" 
                             placeholder="Mô tả rõ vấn đề bạn gặp phải..."
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            className="w-full bg-[#F8F1E6] border border-[#9A6A2F]/25 px-4 py-3 text-sm text-[#2F2418] focus:outline-none focus:ring-2 focus:ring-[#9A6A2F]/20"
+                            className="w-full bg-white border border-[#1c1815]/10 rounded-xl px-4 py-3 text-sm text-[#1c1815] focus:outline-none focus:ring-2 focus:ring-[#1c1815]/20 focus:border-[#1c1815]/30 transition-all"
                         />
                     </div>
 
                     <div>
-                        <label className="text-sm font-bold text-[#9A6A2F] mb-2 block">Ảnh bằng chứng (Tối đa 5 ảnh)</label>
+                        <label className="text-xs font-bold text-[#746b62] uppercase tracking-wider mb-2 block">Ảnh bằng chứng (Tối đa 5 ảnh)</label>
                         <div className="flex flex-wrap gap-4 mb-4">
                             {previews.map((preview, index) => (
-                                <div key={index} className="relative w-24 h-24 border border-[#9A6A2F]/25 rounded overflow-hidden">
+                                <div key={index} className="relative w-24 h-24 border border-[#1c1815]/10 rounded-xl overflow-hidden group">
                                     <img src={preview} alt="preview" className="w-full h-full object-cover" />
                                     <button 
                                         type="button" 
                                         onClick={() => removeFile(index)}
-                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
+                                        className="absolute top-2 right-2 bg-black/50 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500"
                                     >
                                         <X className="w-3 h-3" />
                                     </button>
                                 </div>
                             ))}
                             {files.length < 5 && (
-                                <label className="w-24 h-24 border-2 border-dashed border-[#9A6A2F]/30 flex flex-col items-center justify-center text-[#9A6A2F] hover:bg-[#9A6A2F]/5 cursor-pointer transition-colors">
-                                    <Upload className="w-6 h-6 mb-1" />
-                                    <span className="text-xs">Tải ảnh</span>
+                                <label className="w-24 h-24 border-2 border-dashed border-[#1c1815]/20 rounded-xl flex flex-col items-center justify-center text-[#746b62] hover:bg-[#1c1815]/5 hover:text-[#1c1815] cursor-pointer transition-colors">
+                                    <Upload className="w-5 h-5 mb-2" />
+                                    <span className="text-xs font-medium">Tải ảnh</span>
                                     <input type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
                                 </label>
                             )}
                         </div>
-                        <p className="text-xs text-[#2F2418]/45">Hỗ trợ JPG, PNG. Bằng chứng rõ ràng giúp quản trị viên phân xử chính xác hơn.</p>
+                        <p className="text-[11px] text-[#746b62]">Hỗ trợ JPG, PNG. Bằng chứng rõ ràng giúp quản trị viên phân xử chính xác hơn.</p>
                     </div>
 
-                    <div className="pt-4 border-t border-[#9A6A2F]/15">
-                        <button 
+                    <div className="pt-6 mt-6 border-t border-[#1c1815]/5">
+                        <Button 
                             type="submit" 
                             disabled={submitting}
-                            className="w-full bg-orange-600 text-white font-bold py-3.5 hover:bg-orange-700 transition-colors disabled:opacity-50"
+                            className="w-full py-4 text-sm bg-orange-600 hover:bg-orange-700 text-white border-transparent"
                         >
                             {submitting ? 'Đang gửi...' : 'Gửi Khiếu Nại'}
-                        </button>
+                        </Button>
                     </div>
                 </form>
-            </div>
+            </Card>
         </div>
     );
 }

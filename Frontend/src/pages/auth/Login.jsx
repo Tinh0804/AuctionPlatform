@@ -5,6 +5,8 @@ import { ArrowLeft, Eye, EyeOff, LockKeyhole, User, ArrowRight } from 'lucide-re
 import gsap from 'gsap';
 import { authApi } from '@/features/auth/api';
 import useAuthStore from '@/shared/store/useAuthStore';
+import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 export default function Login() {
     const navigate = useNavigate();
@@ -217,62 +219,49 @@ export default function Login() {
 
                     <form onSubmit={handleSubmit} className="mt-10 space-y-8">
                         {/* Input Field */}
-                        <div className="group relative form-element">
-                            <label htmlFor="username" className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Tên tài khoản
-                            </label>
-                            <div className="flex items-center border-b-2 border-[#d8d1c9] pb-3 transition-colors group-focus-within:border-[#1c1815]">
-                                <User className="mr-3 h-5 w-5 text-[#9b938b] group-focus-within:text-[#1c1815]" />
-                                <input
-                                    id="username"
-                                    type="text"
-                                    name="username"
-                                    required
-                                    value={formData.username}
-                                    onChange={handleChange}
-                                    placeholder="Nhập tên tài khoản"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                            </div>
+                        <div className="form-element">
+                            <Input
+                                id="username"
+                                name="username"
+                                type="text"
+                                label="Tên tài khoản"
+                                required
+                                value={formData.username}
+                                onChange={handleChange}
+                                placeholder="Nhập tên tài khoản"
+                            />
                         </div>
 
                         {/* Password Field */}
-                        <div className="group relative form-element">
-                            <label htmlFor="password" className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Mật khẩu
-                            </label>
-                            <div className="flex items-center border-b-2 border-[#d8d1c9] pb-3 transition-colors group-focus-within:border-[#1c1815]">
-                                <LockKeyhole className="mr-3 h-5 w-5 text-[#9b938b] group-focus-within:text-[#1c1815]" />
-                                <input
-                                    id="password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    name="password"
-                                    required
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    placeholder="Nhập mật khẩu"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="ml-2 text-[#9b938b] transition-colors hover:text-[#1c1815]"
-                                >
-                                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                </button>
-                            </div>
+                        <div className="form-element relative">
+                            <Input
+                                id="password"
+                                name="password"
+                                type={showPassword ? 'text' : 'password'}
+                                label="Mật khẩu"
+                                required
+                                value={formData.password}
+                                onChange={handleChange}
+                                placeholder="Nhập mật khẩu"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-4 top-[38px] text-[#9b938b] transition-colors hover:text-[#1c1815]"
+                            >
+                                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                            </button>
                         </div>
 
                         {/* Submit Button */}
                         <div className="pt-6 form-element">
-                            <button
+                            <Button
                                 type="submit"
-                                disabled={loading}
-                                className="group relative flex w-full items-center justify-center gap-4 bg-[#1c1815] px-8 py-5 text-sm font-bold uppercase tracking-[0.2em] text-[#faf7f1] transition-all duration-300 hover:bg-[#2a241f] hover:shadow-[0_20px_40px_rgba(28,24,21,0.2)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 rounded-xl"
+                                isLoading={loading}
+                                className="w-full py-4 text-sm uppercase tracking-[0.2em]"
                             >
-                                <span>{loading ? 'Đang xác thực...' : 'Truy cập Phiên Đấu Giá'}</span>
-                                {!loading && <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />}
-                            </button>
+                                {loading ? 'Đang xác thực...' : 'Truy cập Phiên Đấu Giá'}
+                            </Button>
                         </div>
                     </form>
 
@@ -288,10 +277,11 @@ export default function Login() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
-                            <button
+                            <Button
                                 onClick={() => loginWith('google')}
                                 type="button"
-                                className="flex items-center justify-center gap-3 rounded-xl border border-[#e8e3dc] bg-white px-4 py-4 text-sm font-semibold text-[#1c1815] transition-all duration-300 hover:border-[#1c1815] hover:bg-[#faf7f1]"
+                                variant="outline"
+                                className="flex gap-3 font-semibold py-4"
                             >
                                 <svg className="h-5 w-5" viewBox="0 0 24 24">
                                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -300,17 +290,18 @@ export default function Login() {
                                     <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                                 </svg>
                                 Google
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 onClick={() => loginWith('facebook')}
                                 type="button"
-                                className="flex items-center justify-center gap-3 rounded-xl border border-[#e8e3dc] bg-white px-4 py-4 text-sm font-semibold text-[#1c1815] transition-all duration-300 hover:border-[#1c1815] hover:bg-[#faf7f1]"
+                                variant="outline"
+                                className="flex gap-3 font-semibold py-4"
                             >
                                 <svg className="h-5 w-5" fill="#1877F2" viewBox="0 0 24 24">
                                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                                 </svg>
                                 Facebook
-                            </button>
+                            </Button>
                         </div>
                     </div>
 

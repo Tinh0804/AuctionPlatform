@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { getOverviewStats } from '@/features/admin/api';
 import { Users, Scale, ShoppingBag, AlertTriangle, TrendingUp, DollarSign } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Card } from '@/shared/ui/Card';
+import { Button } from '@/shared/ui/Button';
 
 export default function AdminDashboardPage() {
     const [overview, setOverview] = useState({
@@ -41,10 +43,10 @@ export default function AdminDashboardPage() {
     }, [period]);
 
     const statCards = [
-        { title: 'Tổng người dùng', value: overview.totalUsers, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
-        { title: 'Tổng phiên đấu giá', value: overview.totalAuctions, icon: Scale, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-        { title: 'Tổng đơn hàng', value: overview.totalOrders, icon: ShoppingBag, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-        { title: 'Khiếu nại', value: overview.totalDisputes, icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-50' },
+        { title: 'Tổng người dùng', value: overview.totalUsers, icon: Users, color: 'text-[#746b62]', bg: 'bg-[#f2ece2]' },
+        { title: 'Tổng phiên đấu giá', value: overview.totalAuctions, icon: Scale, color: 'text-[#9A6A2F]', bg: 'bg-[#9A6A2F]/10' },
+        { title: 'Tổng đơn hàng', value: overview.totalOrders, icon: ShoppingBag, color: 'text-[#1c1815]', bg: 'bg-[#1c1815]/10' },
+        { title: 'Khiếu nại', value: overview.totalDisputes, icon: AlertTriangle, color: 'text-red-700', bg: 'bg-red-50' },
     ];
 
     const formatCurrency = (value) => {
@@ -60,29 +62,29 @@ export default function AdminDashboardPage() {
             {/* Top Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {statCards.map((stat, idx) => (
-                    <div key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
+                    <Card key={idx} hoverable className="flex items-center justify-between p-6 bg-[#fffdf8]">
                         <div>
-                            <p className="text-sm font-medium text-gray-500 mb-1">{stat.title}</p>
-                            <h3 className="text-2xl font-bold text-gray-900">{stat.value.toLocaleString('vi-VN')}</h3>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#746b62] mb-2">{stat.title}</p>
+                            <h3 className="text-3xl font-serif text-[#1c1815]">{stat.value.toLocaleString('vi-VN')}</h3>
                         </div>
                         <div className={`w-12 h-12 rounded-full ${stat.bg} ${stat.color} flex items-center justify-center`}>
-                            <stat.icon className="h-6 w-6" />
+                            <stat.icon className="h-5 w-5" />
                         </div>
-                    </div>
+                    </Card>
                 ))}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Revenue Chart */}
-                <div className="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                    <div className="flex items-center justify-between mb-6">
+                <Card className="lg:col-span-2 bg-[#fffdf8]">
+                    <div className="flex items-center justify-between mb-8">
                         <div>
-                            <h3 className="text-lg font-bold text-gray-900">Doanh thu theo thời gian</h3>
-                            <p className="text-sm text-gray-500">Thống kê doanh thu từ phí nền tảng</p>
+                            <h3 className="text-xl font-serif text-[#1c1815]">Doanh thu theo thời gian</h3>
+                            <p className="text-sm text-[#746b62] mt-1">Thống kê doanh thu từ phí nền tảng</p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-4">
                             <select 
-                                className="select select-bordered select-sm w-32 focus:outline-none"
+                                className="input-luxury !w-auto !py-2 !text-xs !font-bold"
                                 value={period}
                                 onChange={(e) => setPeriod(e.target.value)}
                             >
@@ -90,7 +92,7 @@ export default function AdminDashboardPage() {
                                 <option value="month">30 ngày qua</option>
                                 <option value="year">12 tháng qua</option>
                             </select>
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg font-medium text-sm">
+                            <div className="flex items-center gap-2 px-3 py-2 bg-[#9A6A2F]/10 text-[#9A6A2F] rounded-lg font-bold text-xs">
                                 <TrendingUp className="h-4 w-4" />
                                 <span>Tăng trưởng</span>
                             </div>
@@ -103,67 +105,68 @@ export default function AdminDashboardPage() {
                                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                                     <defs>
                                         <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#111111" stopOpacity={0.1}/>
-                                            <stop offset="95%" stopColor="#111111" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="#1c1815" stopOpacity={0.15}/>
+                                            <stop offset="95%" stopColor="#1c1815" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
                                     <XAxis 
                                         dataKey="date" 
                                         axisLine={false}
                                         tickLine={false}
-                                        tick={{ fill: '#6B7280', fontSize: 12 }}
+                                        tick={{ fill: '#746b62', fontSize: 11, fontWeight: 'bold' }}
                                         dy={10}
                                     />
                                     <YAxis 
                                         axisLine={false}
                                         tickLine={false}
-                                        tick={{ fill: '#6B7280', fontSize: 12 }}
+                                        tick={{ fill: '#746b62', fontSize: 11, fontWeight: 'bold' }}
                                         tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
                                         dx={-10}
                                     />
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1c1815" strokeOpacity={0.06} />
                                     <Tooltip 
-                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)' }}
+                                        contentStyle={{ borderRadius: '12px', border: '1px solid rgba(28,24,21,0.1)', boxShadow: '0 12px 38px rgba(28,24,21,0.05)', backgroundColor: '#fffdf8' }}
                                         formatter={(value) => [formatCurrency(value), 'Doanh thu']}
-                                        labelStyle={{ color: '#6B7280', marginBottom: '4px' }}
+                                        labelStyle={{ color: '#746b62', marginBottom: '4px', fontSize: '12px', fontWeight: 'bold' }}
+                                        itemStyle={{ color: '#1c1815', fontWeight: 'bold' }}
                                     />
-                                    <Area type="monotone" dataKey="revenue" stroke="#111111" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+                                    <Area type="monotone" dataKey="revenue" stroke="#1c1815" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
                                 </AreaChart>
                             </ResponsiveContainer>
                         ) : (
-                            <div className="h-full flex items-center justify-center text-gray-500">
+                            <div className="h-full flex items-center justify-center text-[#746b62] text-sm">
                                 Chưa có dữ liệu doanh thu
                             </div>
                         )}
                     </div>
-                </div>
+                </Card>
 
                 {/* Total Revenue Summary */}
-                <div className="bg-[#111111] rounded-2xl p-6 shadow-sm text-white flex flex-col justify-between relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                        <DollarSign className="w-32 h-32" />
+                <Card className="bg-[#1c1815] text-[#faf7f1] flex flex-col justify-between relative overflow-hidden border-none shadow-2xl">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                        <DollarSign className="w-48 h-48" />
                     </div>
-                    <div>
-                        <h3 className="text-lg font-medium text-gray-400 mb-1">Tổng doanh thu nền tảng</h3>
-                        <p className="text-4xl font-black mt-2">
+                    <div className="relative z-10">
+                        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#d8d1c9] mb-3">Tổng doanh thu nền tảng</h3>
+                        <p className="text-4xl font-serif text-white">
                             {formatCurrency(overview.totalRevenue)}
                         </p>
                     </div>
                     
-                    <div className="mt-8 space-y-4">
-                        <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
-                            <p className="text-sm text-gray-300">Trung bình mỗi kỳ ({period === 'year' ? '12 tháng' : period === 'month' ? '30 ngày' : '7 ngày'})</p>
-                            <p className="text-xl font-bold mt-1">
+                    <div className="mt-10 space-y-5 relative z-10">
+                        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 backdrop-blur-md">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#d8d1c9]">Trung bình ({period === 'year' ? '12 tháng' : period === 'month' ? '30 ngày' : '7 ngày'})</p>
+                            <p className="text-2xl font-serif text-white mt-2">
                                 {chartData.length > 0 
                                     ? formatCurrency(chartData.reduce((acc, curr) => acc + curr.revenue, 0) / chartData.length)
                                     : '0 đ'}
                             </p>
                         </div>
-                        <button className="w-full py-3 bg-white text-[#111111] font-bold rounded-xl hover:bg-gray-100 transition-colors">
+                        <Button className="w-full bg-[#faf7f1] text-[#1c1815] hover:bg-[#d8d1c9]">
                             Xuất báo cáo
-                        </button>
+                        </Button>
                     </div>
-                </div>
+                </Card>
             </div>
         </div>
     );

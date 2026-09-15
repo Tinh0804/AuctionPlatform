@@ -177,17 +177,17 @@ const MainLayout = () => {
           </button>
 
           {/* Main Navigation - Desktop */}
-          <nav className="site-nav mx-4 hidden shrink-0 flex-nowrap items-center gap-1 whitespace-nowrap border-0 bg-transparent p-1 lg:flex xl:mx-8">
-            <button type="button" onMouseEnter={() => setActiveNavItem('home')} onClick={handleGoHome} className={`site-nav-item px-3 xl:px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all cursor-pointer ${activeNavItem === 'home' ? 'is-active text-[#F8F1E6]' : 'text-[#2F2418]/68 hover:text-[#2F2418] hover:bg-white/5'}`}>
+          <nav className="site-nav mx-4 hidden shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 lg:flex xl:mx-8">
+            <button type="button" onMouseEnter={() => setActiveNavItem('home')} onClick={handleGoHome} className={`site-nav-item px-4 xl:px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.12em] xl:tracking-[0.15em] whitespace-nowrap transition-all cursor-pointer ${activeNavItem === 'home' ? 'text-[#1c1815] font-extrabold' : 'font-bold text-[#1c1815]/60 hover:text-[#1c1815]'}`}>
               Trang Chủ
             </button>
-            <button type="button" onMouseEnter={() => setActiveNavItem('auction-floor')} onClick={handleGoAuctionFloor} className={`site-nav-item px-3 xl:px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all cursor-pointer ${activeNavItem === 'auction-floor' ? 'is-active text-[#F8F1E6]' : 'text-[#2F2418]/68 hover:text-[#2F2418] hover:bg-white/5'}`}>
+            <button type="button" onMouseEnter={() => setActiveNavItem('auction-floor')} onClick={handleGoAuctionFloor} className={`site-nav-item px-4 xl:px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.12em] xl:tracking-[0.15em] whitespace-nowrap transition-all cursor-pointer ${activeNavItem === 'auction-floor' ? 'text-[#1c1815] font-extrabold' : 'font-bold text-[#1c1815]/60 hover:text-[#1c1815]'}`}>
               Sàn Đấu Giá
             </button>
 
             {/* Dropdown Mua Sắm */}
             <div className="relative group">
-              <button onMouseEnter={() => setActiveNavItem('shopping')} onClick={() => setActiveNavItem('shopping')} className={`site-nav-item flex items-center gap-1.5 px-3 xl:px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all ${activeNavItem === 'shopping' ? 'is-active text-[#F8F1E6]' : 'text-[#2F2418]/68 hover:text-[#2F2418] hover:bg-white/5'}`}>
+              <button onMouseEnter={() => setActiveNavItem('shopping')} onClick={() => setActiveNavItem('shopping')} className={`site-nav-item flex items-center gap-1.5 px-4 xl:px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.12em] xl:tracking-[0.15em] whitespace-nowrap transition-all ${activeNavItem === 'shopping' ? 'text-[#1c1815] font-extrabold' : 'font-bold text-[#1c1815]/60 hover:text-[#1c1815]'}`}>
                 Mua Sắm <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:rotate-180" />
               </button>
               <div className="absolute top-full left-0 pt-2 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform -translate-y-1 group-hover:translate-y-0">
@@ -204,7 +204,7 @@ const MainLayout = () => {
 
             {/* Dropdown Bán Hàng */}
             <div className="relative group">
-              <button onMouseEnter={() => setActiveNavItem('selling')} onClick={() => setActiveNavItem('selling')} className={`site-nav-item flex items-center gap-1.5 px-3 xl:px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all ${activeNavItem === 'selling' ? 'is-active text-[#F8F1E6]' : 'text-[#2F2418]/68 hover:text-[#2F2418] hover:bg-white/5'}`}>
+              <button onMouseEnter={() => setActiveNavItem('selling')} onClick={() => setActiveNavItem('selling')} className={`site-nav-item flex items-center gap-1.5 px-4 xl:px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.12em] xl:tracking-[0.15em] whitespace-nowrap transition-all ${activeNavItem === 'selling' ? 'text-[#1c1815] font-extrabold' : 'font-bold text-[#1c1815]/60 hover:text-[#1c1815]'}`}>
                 Bán Hàng <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:rotate-180" />
               </button>
               <div className="absolute top-full left-0 pt-2 w-60 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform -translate-y-1 group-hover:translate-y-0">

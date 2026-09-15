@@ -5,6 +5,8 @@ import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { auth } from '@/shared/api/firebase';
 import { verifyVnpayReturn } from '@/features/payment/api';
 import { requestDeposit, requestWithdraw, setupPin as setupPinApi, getWalletHistory } from '@/features/wallet/api';
+import { Card } from '@/shared/ui/Card';
+import { Button } from '@/shared/ui/Button';
 
 export default function WalletPage() {
     const { profile, fetchProfile } = useOutletContext();
@@ -362,81 +364,85 @@ export default function WalletPage() {
                 </div>
             )}
 
-            <div className="bg-[#FFF8ED] border border-[#9A6A2F]/20 p-8 shadow-[0_28px_90px_rgba(47,36,24,0.10)]">
-                <h3 className="font-serif text-2xl text-[#2F2418] mb-6 flex items-center gap-2 border-b border-[#9A6A2F]/15 pb-4">
+            <Card className="bg-[#fffdf8] p-8">
+                <h3 className="font-serif text-2xl text-[#1c1815] mb-8 flex items-center gap-3">
                     <WalletIcon className="w-6 h-6 text-[#9A6A2F]" /> Quản Lý Ví Điện Tử
                 </h3>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                    <div className="p-6 bg-[#F8F1E6] border border-[#9A6A2F]/25 text-center">
-                        <span className="text-sm text-[#2F2418]/60 font-semibold block mb-2">Số dư khả dụng</span>
-                        <span className="text-3xl font-bold text-[#9A6A2F]">{(profile.wallet?.available_balance || 0).toLocaleString('vi-VN')} đ</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <div className="p-8 bg-[#1c1815] rounded-xl text-center shadow-2xl relative overflow-hidden">
+                        {/* Decorative element for black card */}
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3"></div>
+                        <span className="text-[10px] text-[#d8d1c9] font-bold uppercase tracking-[0.2em] block mb-3 relative z-10">Số dư khả dụng</span>
+                        <span className="text-4xl font-serif text-[#faf7f1] relative z-10">{(profile.wallet?.available_balance || 0).toLocaleString('vi-VN')} <span className="text-xl text-[#d8d1c9]">đ</span></span>
                     </div>
-                    <div className="p-6 bg-[#F8F1E6] border border-[#9A6A2F]/25 text-center">
-                        <span className="text-sm text-[#2F2418]/60 font-semibold block mb-2">Số dư đóng băng</span>
-                        <span className="text-3xl font-bold text-red-400">{(profile.wallet?.frozen_balance || 0).toLocaleString('vi-VN')} đ</span>
+                    <div className="p-8 bg-[#f2ece2] rounded-xl text-center border border-transparent flex flex-col justify-center">
+                        <span className="text-[10px] text-[#746b62] font-bold uppercase tracking-[0.2em] block mb-3">Số dư đóng băng</span>
+                        <span className="text-3xl font-serif text-[#1c1815]">{(profile.wallet?.frozen_balance || 0).toLocaleString('vi-VN')} <span className="text-lg text-[#746b62]">đ</span></span>
                     </div>
                 </div>
 
-                <div className="flex flex-col md:flex-row gap-4 mb-10">
-                    <button onClick={() => setShowDepositModal(true)} className="flex-1 py-3.5 flex justify-center items-center gap-2 bg-[#9A6A2F] hover:bg-[#2F2418] text-[#F8F1E6] font-bold transition-colors">
+                <div className="flex flex-col md:flex-row gap-4 mb-12 pb-12 border-b border-[#1c1815]/10">
+                    <Button onClick={() => setShowDepositModal(true)} variant="primary" className="flex-1 py-4 text-sm gap-2">
                         <ArrowDownLeft className="w-5 h-5" /> Nạp tiền vào ví
-                    </button>
-                    <button onClick={() => setShowWithdrawModal(true)} className="flex-1 py-3.5 flex justify-center items-center gap-2 border border-[#9A6A2F] text-[#9A6A2F] hover:bg-[#9A6A2F]/10 font-bold transition-colors">
+                    </Button>
+                    <Button onClick={() => setShowWithdrawModal(true)} variant="outline" className="flex-1 py-4 text-sm gap-2 border-[#1c1815] text-[#1c1815] hover:bg-[#1c1815] hover:text-white">
                         <ArrowUpRight className="w-5 h-5" /> Rút tiền về ngân hàng
-                    </button>
+                    </Button>
                 </div>
 
-                <div>
-                    <h4 className="font-serif text-xl text-[#2F2418] mb-4 flex items-center gap-2">
+                <div className="mb-12 pb-12 border-b border-[#1c1815]/10">
+                    <h4 className="font-serif text-xl text-[#1c1815] mb-3 flex items-center gap-2">
                         <Lock className="w-5 h-5 text-[#9A6A2F]" /> Bảo mật ví (Mã PIN)
                     </h4>
-                    <p className="text-sm text-[#2F2418]/60 mb-4">Mã PIN được yêu cầu mỗi khi bạn thực hiện nạp, rút hoặc thanh toán từ ví.</p>
+                    <p className="text-sm text-[#746b62] mb-6">Mã PIN được yêu cầu mỗi khi bạn thực hiện nạp, rút hoặc thanh toán từ ví.</p>
                     {profile.wallet?.has_pin ? (
                         <div className="flex gap-4 items-center">
-                            <div className="flex items-center gap-2 text-sm bg-emerald-500/10 border border-emerald-400/20 px-4 py-2 text-emerald-600 font-bold">
+                            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.1em] bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-2 font-bold rounded-full">
                                 <CheckCircle className="w-4 h-4" /> Đã thiết lập PIN
                             </div>
-                            <button onClick={() => setShowPinModal(true)} className="text-sm font-semibold text-[#9A6A2F] hover:underline">Đổi mã PIN</button>
+                            <button onClick={() => setShowPinModal(true)} className="text-sm font-bold text-[#1c1815] border-b border-[#1c1815] pb-0.5 hover:text-[#9A6A2F] hover:border-[#9A6A2F] transition-colors">Đổi mã PIN</button>
                         </div>
                     ) : (
-                        <button onClick={() => setShowPinModal(true)} className="py-2.5 px-6 border border-[#9A6A2F]/25 text-sm font-bold text-[#9A6A2F] hover:bg-[#9A6A2F]/10 inline-flex items-center gap-2">
+                        <Button onClick={() => setShowPinModal(true)} variant="outline" className="py-2.5 px-6 text-xs gap-2">
                             Cài đặt PIN ngay
-                        </button>
+                        </Button>
                     )}
                 </div>
 
-                <div className="mt-12 pt-8 border-t border-[#9A6A2F]/15">
-                    <h4 className="font-serif text-xl text-[#2F2418] mb-6">Lịch sử giao dịch</h4>
+                <div>
+                    <h4 className="font-serif text-xl text-[#1c1815] mb-6">Lịch sử giao dịch</h4>
                     {loadingHistory ? (
-                        <div className="text-center py-8 text-[#2F2418]/50"><Loader className="w-6 h-6 animate-spin mx-auto" /></div>
+                        <div className="text-center py-12 text-[#746b62]"><Loader className="w-6 h-6 animate-spin mx-auto" /></div>
                     ) : transactions.length === 0 ? (
-                        <div className="text-center py-8 text-[#2F2418]/50">Chưa có giao dịch nào.</div>
+                        <div className="text-center py-12 text-[#746b62] bg-[#f2ece2]/30 rounded-xl">Chưa có giao dịch nào.</div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-0">
                             {transactions.map((tx) => (
-                                <div key={tx.id} className="flex items-center justify-between p-4 bg-[#F8F1E6] border border-[#9A6A2F]/20">
-                                    <div className="flex items-start gap-4">
-                                        <div className={`mt-1 w-10 h-10 flex items-center justify-center shrink-0 ${['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-500'}`}>
+                                <div key={tx.id} className="flex items-center justify-between py-4 border-b border-[#1c1815]/5 hover:bg-[#f2ece2]/20 transition-colors px-2 -mx-2 rounded-lg">
+                                    <div className="flex items-center gap-4">
+                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
                                             {['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
                                         </div>
                                         <div>
-                                            <p className="font-semibold text-[#2F2418]">{tx.note || tx.type}</p>
-                                            <p className="text-xs text-[#2F2418]/50 mt-1">{new Date(tx.createdAt).toLocaleString('vi-VN')}</p>
-                                            <span className={`inline-block mt-1 px-2 py-0.5 text-[10px] font-bold ${tx.status === 'SUCCESS' ? 'bg-emerald-500/10 text-emerald-600' : tx.status === 'PENDING' ? 'bg-yellow-500/10 text-yellow-600' : 'bg-red-500/10 text-red-600'}`}>
-                                                {tx.status}
-                                            </span>
+                                            <p className="font-semibold text-[#1c1815] text-sm">{tx.note || tx.type}</p>
+                                            <div className="flex items-center gap-2 mt-1">
+                                                <p className="text-xs text-[#746b62]">{new Date(tx.createdAt).toLocaleString('vi-VN')}</p>
+                                                <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-sm ${tx.status === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' : tx.status === 'PENDING' ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600'}`}>
+                                                    {tx.status}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className={`font-bold text-lg whitespace-nowrap ${['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? 'text-emerald-600' : 'text-red-500'}`}>
-                                        {['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? '+' : '-'}{tx.amount.toLocaleString('vi-VN')} đ
+                                    <div className={`font-serif text-lg whitespace-nowrap ${['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? 'text-emerald-600' : 'text-[#1c1815]'}`}>
+                                        {['DEPOSIT', 'ESCROW_RELEASE', 'DISPUTE_REFUND', 'AUCTION_DEPOSIT_REFUND'].includes(tx.type) ? '+' : '-'}{tx.amount.toLocaleString('vi-VN')} <span className="text-sm">đ</span>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

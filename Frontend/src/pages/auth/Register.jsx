@@ -5,6 +5,8 @@ import gsap from 'gsap';
 import { authApi } from '@/features/auth/api';
 import { registerSchema } from '@/shared/schemas/dto';
 import { useToast } from '@/shared/ui/Toast';
+import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 export default function Register() {
     const navigate = useNavigate();
@@ -227,143 +229,107 @@ export default function Register() {
                     <form onSubmit={handleSubmit} className="mt-10 space-y-6">
 
                         {/* Họ và tên */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Họ và tên
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.full_name ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <User className={`mr-3 h-5 w-5 ${errors.full_name ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type="text"
-                                    name="full_name"
-                                    value={formData.full_name}
-                                    onChange={handleChange}
-                                    placeholder="Ví dụ: Nguyễn Văn A"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                            </div>
-                            {errors.full_name && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.full_name}</p>}
+                        <div className="form-element">
+                            <Input
+                                type="text"
+                                name="full_name"
+                                label="Họ và tên"
+                                value={formData.full_name}
+                                onChange={handleChange}
+                                placeholder="Ví dụ: Nguyễn Văn A"
+                                error={errors.full_name}
+                            />
                         </div>
 
                         {/* Email */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Email
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.email ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <Mail className={`mr-3 h-5 w-5 ${errors.email ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type="email"
-                                    name="email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    placeholder="email@example.com"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                            </div>
-                            {errors.email && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.email}</p>}
+                        <div className="form-element">
+                            <Input
+                                type="email"
+                                name="email"
+                                label="Email"
+                                value={formData.email}
+                                onChange={handleChange}
+                                placeholder="email@example.com"
+                                error={errors.email}
+                            />
                         </div>
 
                         {/* Phone */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Số điện thoại
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.phone ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <Phone className={`mr-3 h-5 w-5 ${errors.phone ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type="text"
-                                    name="phone"
-                                    value={formData.phone}
-                                    onChange={handleChange}
-                                    placeholder="Ví dụ: 0987654321"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                            </div>
-                            {errors.phone && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.phone}</p>}
+                        <div className="form-element">
+                            <Input
+                                type="text"
+                                name="phone"
+                                label="Số điện thoại"
+                                value={formData.phone}
+                                onChange={handleChange}
+                                placeholder="Ví dụ: 0987654321"
+                                error={errors.phone}
+                            />
                         </div>
 
                         {/* Username */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Tên tài khoản
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.username ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <User className={`mr-3 h-5 w-5 ${errors.username ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type="text"
-                                    name="username"
-                                    value={formData.username}
-                                    onChange={handleChange}
-                                    placeholder="Tên đăng nhập viết liền không dấu"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                            </div>
-                            {errors.username && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.username}</p>}
+                        <div className="form-element">
+                            <Input
+                                type="text"
+                                name="username"
+                                label="Tên tài khoản"
+                                value={formData.username}
+                                onChange={handleChange}
+                                placeholder="Tên đăng nhập viết liền không dấu"
+                                error={errors.username}
+                            />
                         </div>
 
                         {/* Password */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Mật khẩu
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.password ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <LockKeyhole className={`mr-3 h-5 w-5 ${errors.password ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    placeholder="Tối thiểu 6 ký tự"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="ml-2 text-[#9b938b] transition-colors hover:text-[#1c1815]"
-                                >
-                                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                </button>
-                            </div>
-                            {errors.password && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.password}</p>}
+                        <div className="form-element relative">
+                            <Input
+                                type={showPassword ? 'text' : 'password'}
+                                name="password"
+                                label="Mật khẩu"
+                                value={formData.password}
+                                onChange={handleChange}
+                                placeholder="Tối thiểu 6 ký tự"
+                                error={errors.password}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-4 top-[38px] text-[#9b938b] transition-colors hover:text-[#1c1815]"
+                            >
+                                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                            </button>
                         </div>
 
                         {/* Confirm Password */}
-                        <div className="group relative form-element">
-                            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-[#1c1815]">
-                                Xác nhận mật khẩu
-                            </label>
-                            <div className={`flex items-center border-b-2 ${errors.confirm_password ? 'border-red-400' : 'border-[#d8d1c9] group-focus-within:border-[#1c1815]'} pb-3 transition-colors`}>
-                                <LockKeyhole className={`mr-3 h-5 w-5 ${errors.confirm_password ? 'text-red-400' : 'text-[#9b938b] group-focus-within:text-[#1c1815]'}`} />
-                                <input
-                                    type={showConfirmPassword ? 'text' : 'password'}
-                                    name="confirm_password"
-                                    value={formData.confirm_password}
-                                    onChange={handleChange}
-                                    placeholder="Nhập lại mật khẩu"
-                                    className="w-full bg-transparent text-base font-semibold text-[#1c1815] placeholder:text-[#9b938b] placeholder:font-normal focus:outline-none"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    className="ml-2 text-[#9b938b] transition-colors hover:text-[#1c1815]"
-                                >
-                                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                </button>
-                            </div>
-                            {errors.confirm_password && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />{errors.confirm_password}</p>}
+                        <div className="form-element relative">
+                            <Input
+                                type={showConfirmPassword ? 'text' : 'password'}
+                                name="confirm_password"
+                                label="Xác nhận mật khẩu"
+                                value={formData.confirm_password}
+                                onChange={handleChange}
+                                placeholder="Nhập lại mật khẩu"
+                                error={errors.confirm_password}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-4 top-[38px] text-[#9b938b] transition-colors hover:text-[#1c1815]"
+                            >
+                                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                            </button>
                         </div>
 
                         {/* Submit Button */}
                         <div className="pt-8 form-element">
-                            <button
+                            <Button
                                 type="submit"
                                 disabled={loading || success !== ''}
-                                className="group relative flex w-full items-center justify-center gap-4 bg-[#1c1815] px-8 py-5 text-sm font-bold uppercase tracking-[0.2em] text-[#faf7f1] transition-all duration-300 hover:bg-[#2a241f] hover:shadow-[0_20px_40px_rgba(28,24,21,0.2)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 rounded-xl"
+                                isLoading={loading}
+                                className="w-full py-4 text-sm uppercase tracking-[0.2em]"
                             >
-                                <span>{loading ? 'Đang tạo tài khoản...' : 'Tạo Tài Khoản'}</span>
-                                {!loading && <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />}
-                            </button>
+                                {loading ? 'Đang tạo tài khoản...' : 'Tạo Tài Khoản'}
+                            </Button>
                         </div>
                     </form>
 

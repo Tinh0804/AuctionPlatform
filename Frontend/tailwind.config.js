@@ -9,22 +9,31 @@ export default {
       colors: {
         // New modern palette
         primary: {
-          DEFAULT: "#6366f1", // Indigo
-          light: "#818cf8",
-          dark: "#4f46e5",
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          900: "#312e81",
+          DEFAULT: "#faf7f1", // Cream
+          foreground: "#1c1815", // Graphite for contrast
+          light: "#ffffff",
+          dark: "#e8e2d5",
+          50: "#ffffff",
+          100: "#faf7f1",
+          200: "#f0ebe1",
+          500: "#d8d1c9",
+          600: "#b5aca1",
+          700: "#8f867b",
+          900: "#4a443e",
         },
         accent: {
-          DEFAULT: "#f59e0b", // Amber
-          light: "#fbbf24",
-          dark: "#d97706",
+          DEFAULT: "#d8d1c9",
+          light: "#e8e2d5",
+          dark: "#746b62",
+          50: "#f8f6f3",
+          100: "#f0ebe1",
+          200: "#e8e2d5",
+          500: "#d8d1c9",
+          600: "#b5aca1",
+          700: "#8f867b",
+          900: "#4a443e",
         },
+        'text-main': '#1c1815',
         success: "#10b981",
         warning: "#f59e0b",
         danger: "#ef4444",
@@ -82,11 +91,11 @@ export default {
         "surface-alt": "#f1f5f9",
       },
       fontFamily: {
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Inter"', 'system-ui', 'sans-serif'],
+        sans: ['"Nunito"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Nunito"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
         // Legacy alias
-        serif: ['"Inter"', 'system-ui', 'sans-serif'],
+        serif: ['"Nunito"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         '4xl': '2rem',

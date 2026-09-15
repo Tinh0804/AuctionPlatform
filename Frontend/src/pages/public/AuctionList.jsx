@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Clock3, Filter, Gavel, Search, SlidersHorizontal, Users, X, Grid, List } from 'lucide-react';
 import apiClient from '@/shared/api/apiClient';
 import EmptyState from '@/shared/ui/EmptyState';
+import { Card } from '@/shared/ui/Card';
 
 const statusOptions = [
     { value: '', label: 'Tất cả phiên' },
@@ -22,12 +23,12 @@ const statusText = {
 };
 
 const statusColors = {
-    ACTIVE: 'bg-emerald-900/82 text-white border-white/20',
-    PENDING: 'bg-[#9A6A2F]/90 text-white border-white/20',
-    CLOSED: 'bg-[#1c1815]/76 text-white border-white/20',
-    ENDED: 'bg-[#1c1815]/76 text-white border-white/20',
-    FAILED: 'bg-red-800/82 text-white border-white/20',
-    CANCELLED: 'bg-[#746b62]/82 text-white border-white/20',
+    ACTIVE: 'bg-emerald-900/10 text-emerald-900 border-emerald-900/20',
+    PENDING: 'bg-[#9A6A2F]/10 text-[#9A6A2F] border-[#9A6A2F]/20',
+    CLOSED: 'bg-[#1c1815]/10 text-[#1c1815] border-[#1c1815]/20',
+    ENDED: 'bg-[#1c1815]/10 text-[#1c1815] border-[#1c1815]/20',
+    FAILED: 'bg-red-800/10 text-red-800 border-red-800/20',
+    CANCELLED: 'bg-[#746b62]/10 text-[#746b62] border-[#746b62]/20',
 };
 
 const getCountdown = auc => {
@@ -119,7 +120,7 @@ function AuctionList() {
                                 className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
                                     currentStatus === opt.value
                                         ? 'bg-[#1c1815] text-white'
-                                        : 'text-[#746b62] hover:bg-[#f2ece2] hover:text-[#1c1815]'
+                                        : 'text-[#746b62] hover:bg-[#1c1815]/5 hover:text-[#1c1815]'
                                 }`}
                             >
                                 {opt.label}
@@ -142,7 +143,7 @@ function AuctionList() {
                             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
                                 currentCategory === ''
                                     ? 'bg-[#1c1815] text-white'
-                                    : 'text-[#746b62] hover:bg-[#f2ece2] hover:text-[#1c1815]'
+                                    : 'text-[#746b62] hover:bg-[#1c1815]/5 hover:text-[#1c1815]'
                             }`}
                         >
                             Tất cả danh mục
@@ -157,7 +158,7 @@ function AuctionList() {
                                 className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
                                     String(currentCategory) === String(category.id)
                                         ? 'bg-[#1c1815] text-white'
-                                        : 'text-[#746b62] hover:bg-[#f2ece2] hover:text-[#1c1815]'
+                                        : 'text-[#746b62] hover:bg-[#1c1815]/5 hover:text-[#1c1815]'
                                 }`}
                             >
                                 {category.name}
@@ -186,7 +187,8 @@ function AuctionList() {
             : (auc.coverImage || auc.cover_image);
 
         return (
-        <Link to={`/auctions/${auc.id}`} className="group block overflow-hidden rounded-2xl border border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_14px_45px_rgba(28,24,21,0.055)] transition-all duration-500 hover:-translate-y-1 hover:border-[#9A6A2F]/30 hover:shadow-[0_22px_60px_rgba(28,24,21,0.11)]">
+        <Link to={`/auctions/${auc.id}`} className="group block h-full">
+            <Card className="p-0 overflow-hidden border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_14px_45px_rgba(28,24,21,0.055)] transition-all duration-500 hover:border-[#9A6A2F]/30 hover:shadow-[0_22px_60px_rgba(28,24,21,0.11)] h-full">
             <div className="relative aspect-[4/3] overflow-hidden bg-[#eee6db]">
                 {coverImageUrl ? (
                     <img 
@@ -202,7 +204,8 @@ function AuctionList() {
                 )}
                 
                 {/* Status Badge */}
-                <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-sm ${statusColors[auc.status] || statusColors.CLOSED}`}>
+                <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-sm shadow-sm ${statusColors[auc.status] || statusColors.CLOSED}`}>
+                    {auc.status === 'ACTIVE' && <span className="inline-block w-1.5 h-1.5 mr-1.5 rounded-full bg-current animate-pulse" />}
                     {statusText[auc.status] || auc.status}
                 </div>
 
@@ -220,17 +223,18 @@ function AuctionList() {
                 )}
             </div>
 
-            <div className="p-5">
-                {(auc.categoryName || auc.category_name) && (
-                    <p className="text-xs uppercase tracking-wider text-[#9A6A2F] mb-1">
-                        {auc.categoryName || auc.category_name}
-                    </p>
-                )}
-                <h3 className="line-clamp-1 font-serif text-xl font-medium text-[#1c1815] transition-colors group-hover:text-[#9A6A2F]">
-                    {auc.productName || auc.product_name}
-                </h3>
-                
-                <div className="mt-3 flex items-end justify-between">
+            <div className="p-5 flex flex-col justify-between h-[calc(100%-75%)]">
+                <div>
+                    {(auc.categoryName || auc.category_name) && (
+                        <p className="text-xs uppercase tracking-wider text-[#9A6A2F] mb-1">
+                            {auc.categoryName || auc.category_name}
+                        </p>
+                    )}
+                    <h3 className="line-clamp-1 font-serif text-xl font-medium text-[#1c1815] transition-colors group-hover:text-[#9A6A2F]">
+                        {auc.productName || auc.product_name}
+                    </h3>
+                </div>
+                <div className="mt-4 flex items-end justify-between">
                     <div>
                         <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#746b62]">
                             Giá hiện tại
@@ -245,6 +249,7 @@ function AuctionList() {
                     </div>
                 </div>
             </div>
+            </Card>
         </Link>
         );
     };
@@ -256,8 +261,9 @@ function AuctionList() {
             : (auc.coverImage || auc.cover_image);
 
         return (
-        <Link to={`/auctions/${auc.id}`} className="group block overflow-hidden rounded-2xl border border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_12px_38px_rgba(28,24,21,0.05)] transition-all duration-500 hover:border-[#9A6A2F]/30 hover:shadow-[0_20px_50px_rgba(28,24,21,0.1)]">
-            <div className="flex flex-col sm:flex-row">
+        <Link to={`/auctions/${auc.id}`} className="group block">
+            <Card className="p-0 overflow-hidden border-[#1c1815]/10 bg-[#fffdf8] shadow-[0_12px_38px_rgba(28,24,21,0.05)] transition-all duration-500 hover:border-[#9A6A2F]/30 hover:shadow-[0_20px_50px_rgba(28,24,21,0.1)]">
+            <div className="flex flex-col sm:flex-row h-full">
                 <div className="relative h-52 w-full flex-shrink-0 overflow-hidden bg-[#eee6db] sm:h-auto sm:w-56">
                     {coverImageUrl ? (
                         <img 
@@ -271,7 +277,8 @@ function AuctionList() {
                             <Gavel className="h-12 w-12 text-[#9A6A2F]/30" />
                         </div>
                     )}
-                    <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-sm ${statusColors[auc.status] || statusColors.CLOSED}`}>
+                    <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-sm shadow-sm ${statusColors[auc.status] || statusColors.CLOSED}`}>
+                        {auc.status === 'ACTIVE' && <span className="inline-block w-1.5 h-1.5 mr-1.5 rounded-full bg-current animate-pulse" />}
                         {statusText[auc.status] || auc.status}
                     </div>
                 </div>
@@ -317,12 +324,13 @@ function AuctionList() {
                     </div>
                 </div>
             </div>
+            </Card>
         </Link>
         );
     };
 
     return (
-        <main ref={pageRef} className="min-h-screen bg-[#f2ece2] text-[#1c1815]">
+        <main ref={pageRef} className="min-h-screen bg-[#fbfaf7] text-[#1c1815] pb-24">
             {/* Header */}
             <div className="relative overflow-hidden border-b border-[#1c1815]/10 bg-[#ece4d8]">
                 <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(154,106,47,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(154,106,47,0.05)_1px,transparent_1px)] [background-size:72px_72px]" />
@@ -446,7 +454,7 @@ function AuctionList() {
                         className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
                         onClick={() => setShowMobileFilter(false)} 
                     />
-                    <div className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-[#f2ece2] shadow-2xl">
+                    <div className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-[#fbfaf7] shadow-2xl">
                         <div className="sticky top-0 flex items-center justify-between border-b border-[#1c1815]/10 bg-[#fffdf8] p-4">
                             <h3 className="text-sm font-bold text-[#1c1815]">Bộ lọc</h3>
                             <button 

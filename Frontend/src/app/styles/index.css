@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -19,17 +17,19 @@
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   body {
-    @apply bg-surface-50 text-slate-800 font-sans antialiased;
+    @apply bg-primary text-text-main font-sans antialiased;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-bold text-slate-900 tracking-tight;
+    @apply font-display font-bold tracking-tight;
   }
   *:focus-visible {
-    @apply outline-2 outline-offset-2 outline-primary;
+    @apply outline-2 outline-offset-2 outline-text-main;
   }
 }
 
@@ -1830,13 +1830,13 @@
 
 @layer components {
     .btn-primary {
-        @apply bg-primary text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all duration-200 hover:shadow-glow active:scale-[0.98] inline-flex items-center justify-center gap-2;
+        @apply bg-text-main text-primary px-6 py-3 rounded-xl text-sm font-bold hover:bg-[#302a25] transition-all duration-300 hover:shadow-lg active:scale-[0.98] inline-flex items-center justify-center gap-2;
     }
     .btn-outline {
-        @apply border-2 border-primary text-primary px-6 py-3 rounded-xl text-sm font-semibold hover:bg-primary hover:text-white transition-all duration-200 active:scale-[0.98] inline-flex items-center justify-center gap-2;
+        @apply border border-text-main/20 text-text-main bg-transparent px-6 py-3 rounded-xl text-sm font-bold hover:border-text-main hover:bg-text-main/5 transition-all duration-300 active:scale-[0.98] inline-flex items-center justify-center gap-2;
     }
     .btn-gold {
-        @apply bg-accent text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-accent-dark transition-all duration-200 active:scale-[0.98] inline-flex items-center justify-center gap-2;
+        @apply bg-accent text-text-main px-6 py-3 rounded-xl text-sm font-bold hover:bg-accent-dark hover:text-primary transition-all duration-300 hover:shadow-lg active:scale-[0.98] inline-flex items-center justify-center gap-2;
     }
     .btn-ghost {
         @apply bg-transparent text-slate-600 px-6 py-3 rounded-xl text-sm font-semibold hover:bg-slate-100 transition-all duration-200 inline-flex items-center justify-center gap-2;
@@ -1845,10 +1845,10 @@
         @apply bg-danger text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-red-600 transition-all duration-200 active:scale-[0.98] inline-flex items-center justify-center gap-2;
     }
     .input-luxury {
-        @apply w-full bg-white border border-slate-200 px-4 py-3 text-sm rounded-xl focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all duration-200 text-slate-800 placeholder:text-slate-400;
+        @apply w-full bg-white border border-text-main/10 px-4 py-3 text-sm rounded-xl focus:outline-none focus:border-text-main focus:ring-1 focus:ring-text-main transition-all duration-200 text-text-main placeholder:text-text-main/30;
     }
     .card-luxury {
-        @apply bg-white border border-slate-200/60 shadow-card rounded-2xl hover:shadow-card-hover transition-all duration-300;
+        @apply bg-white border border-text-main/5 shadow-sm rounded-2xl hover:-translate-y-1 hover:shadow-xl hover:border-text-main/10 transition-all duration-300;
     }
     .label-luxury {
         @apply block text-sm font-semibold text-slate-700 mb-2;
@@ -2272,11 +2272,16 @@
 .home-standard-item {
     position: relative;
     display: flex;
-    min-height: 142px;
+    min-height: 160px;
     align-items: center;
-    gap: 1rem;
+    gap: 1.25rem;
     border-bottom: 1px solid rgba(28, 24, 21, 0.09);
-    padding: 2rem clamp(1.25rem, 2.5vw, 2.25rem);
+    padding: 2.5rem clamp(1.25rem, 2.5vw, 2.25rem);
+    transition: background 300ms ease;
+}
+
+.home-standard-item:hover {
+    background: rgba(28, 24, 21, 0.02);
 }
 
 .home-standard-item::after {
@@ -2304,36 +2309,45 @@
 
 .home-standard-icon {
     display: grid;
-    width: 2.8rem;
-    height: 2.8rem;
+    width: 3.5rem;
+    height: 3.5rem;
     flex: 0 0 auto;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--standard-color) 32%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--standard-color) 40%, transparent);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--standard-color) 9%, transparent);
+    background: color-mix(in srgb, var(--standard-color) 12%, transparent);
     color: var(--standard-color);
+    transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1), background 350ms ease, color 350ms ease;
+}
+
+.home-standard-item:hover .home-standard-icon {
+    transform: scale(1.1);
+    background: var(--standard-color);
+    color: #fffdf8;
+    border-color: var(--standard-color);
 }
 
 .home-standard-number {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.45rem;
     color: var(--standard-color);
-    font-size: 0.55rem;
+    font-size: 0.7rem;
     font-weight: 800;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.2em;
 }
 
 .home-standard-item h3 {
     color: #1c1815;
-    font-size: 1rem;
-    font-weight: 700;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.35rem;
+    font-weight: 600;
     line-height: 1.2;
 }
 
 .home-standard-item p {
-    margin-top: 0.45rem;
+    margin-top: 0.55rem;
     color: #746b62;
-    font-size: 0.7rem;
+    font-size: 0.85rem;
     line-height: 1.5;
 }
 
