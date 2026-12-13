@@ -26,7 +26,6 @@ public enum ErrorCode {
     TOKEN_INVALID(401, "Token is invalid"),
     TOKEN_NOT_FOUND(404, "Token not found"),
     ACCOUNT_LOCKED(403, "Account is locked"),
-    UNAUTHENTACATED(401, "Unauthenticated"),
     ACCOUNT_INACTIVE(403, "Account is inactive"),
     ROLE_NOT_FOUND(404, "Role not found"),
     USERNAME_EXISTED(400, "Username already exists"),
@@ -35,7 +34,6 @@ public enum ErrorCode {
     LOW_REPUTATION(403, "User reputation is too low to perform this action"),
     ROLE_NOT_EXISTS(404, "Role not exists"),
     USER_OR_PASSWORD_INCORRECT(401, "Username or password is incorrect"),
-    NOT_AUCTON_OWNER(403, "User is not the owner of the auction"),
     USER_UNDERAGE(403, "You must be at least 18 years old to perform this action"),
     WALLET_NOT_FOUND(404, "Wallet not found"),
     INVALID_PIN(400, "Invalid PIN"),
@@ -58,7 +56,10 @@ public enum ErrorCode {
     ADDRESS_NOT_FOUND(404, "Address not found"),
     NOTIFICATION_NOT_FOUND(404, "Notification not found"),
     INVALID_STATUS(400, "Invalid status"),
-    EXCHANGE_TOKEN_FAIL(400, "Failed to exchange token");
+    EXCHANGE_TOKEN_FAIL(400, "Failed to exchange token"),
+    NOT_AUCTION_OWNER(403, "User is not the owner of the auction"),
+    AUCTION_NOT_ACTIVE(400, "Auction is not active"),
+    INVALID_AMOUNT(400, "Invalid amount");
 
     private final String message;
     private final int status;
@@ -66,16 +67,5 @@ public enum ErrorCode {
     ErrorCode(int status, String message) {
         this.status = status;
         this.message = message;
-    }
-
-    public static ErrorCode from(com.ecommerce.auctionplatform.shared.domain.enums.DomainErrorCode domainErrorCode) {
-        if (domainErrorCode == null) {
-            return INTERNAL_SERVER_ERROR;
-        }
-        try {
-            return ErrorCode.valueOf(domainErrorCode.name());
-        } catch (IllegalArgumentException e) {
-            return INTERNAL_SERVER_ERROR;
-        }
     }
 }

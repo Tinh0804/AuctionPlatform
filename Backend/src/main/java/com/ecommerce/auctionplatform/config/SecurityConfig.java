@@ -1,7 +1,6 @@
 package com.ecommerce.auctionplatform.config;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -17,7 +16,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import com.ecommerce.auctionplatform.config.properties.CorsProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -31,8 +32,11 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-        @Value("${app.cors.allowed-origins:http://localhost:5174}")
-        private List<String> allowedOrigins;
+        private final CorsProperties corsProperties;
+
+        public SecurityConfig(CorsProperties corsProperties) {
+                this.corsProperties = corsProperties;
+        }
 
         @Autowired
         private JwtDecoder jwtDecoder;
@@ -41,6 +45,10 @@ public class SecurityConfig {
         @Qualifier("jwtAuthenticationEntryPoint")
         private AuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
+        @Autowired
+        @Qualifier("customAccessDeniedHandler")
+        private AccessDeniedHandler customAccessDeniedHandler;
+
         private final String[] AUTH_ENDPOINTS = {
                         "/auth/login",
                         "/auth/register",
@@ -48,8 +56,6 @@ public class SecurityConfig {
                         "/auth/oauth2/external-login",
                         "/actuator/health",
                         "/actuator/health/**",
-                        "/customer/register",
-                        "/drivers/register",
                         "/error"
         };
 
@@ -73,7 +79,7 @@ public class SecurityConfig {
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                                .csrf(Customizer.withDefaults())
+                                .csrf(AbstractHttpConfigurer::disable)
                                 .headers(headers -> headers
                                                 .frameOptions(frameOptions -> frameOptions.sameOrigin())
                                                 .xssProtection(Customizer.withDefaults()))
@@ -82,16 +88,18 @@ public class SecurityConfig {
                                                 .requestMatchers(SWAGGER_ENDPOINTS).permitAll()
                                                 .requestMatchers(SOCKET_ENDPOINTS).permitAll()
                                                 .requestMatchers(PAYMENT_ENDPOINTS).permitAll()
-                                                .anyRequest().authenticated())
-                                .csrf(AbstractHttpConfigurer::disable);
+                                                .anyRequest().authenticated());
                 http
-                                .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint))
+                                .exceptionHandling(ex -> ex
+                                                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                                                .accessDeniedHandler(customAccessDeniedHandler))
                                 .oauth2ResourceServer(oauth2 -> oauth2
                                                 .jwt(
                                                                 jwtConfigurer -> jwtConfigurer.decoder(jwtDecoder)
                                                                                 .jwtAuthenticationConverter(this
                                                                                                 .jwtAuthenticationConverter()))
-                                                .authenticationEntryPoint(jwtAuthenticationEntryPoint));
+                                                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                                                .accessDeniedHandler(customAccessDeniedHandler));
                 return http.build();
         }
 
@@ -109,7 +117,7 @@ public class SecurityConfig {
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
-                configuration.setAllowedOrigins(allowedOrigins);
+                configuration.setAllowedOrigins(corsProperties.allowedOrigins());
                 configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                 configuration.setAllowedHeaders(Arrays.asList("*"));
                 configuration.setAllowCredentials(true);

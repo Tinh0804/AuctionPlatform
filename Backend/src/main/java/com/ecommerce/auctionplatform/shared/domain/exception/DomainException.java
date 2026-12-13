@@ -22,5 +22,15 @@ public class DomainException extends RuntimeException {
     public String getCode() {
         return errorCode != null ? errorCode.name() : getMessage();
     }
-}
 
+    /**
+     * Tối ưu hóa hiệu năng (Performance Optimization):
+     * Các lỗi nghiệp vụ (Business Errors) không cần ghi nhận Stack Trace (danh sách các hàm gọi).
+     * Việc bỏ qua fillInStackTrace() giúp tốc độ ném Exception của DomainException 
+     * cực kỳ nhanh.
+     */
+    @Override
+    public synchronized Throwable fillInStackTrace() {
+        return this;
+    }
+}

@@ -1,11 +1,11 @@
 package com.ecommerce.auctionplatform.config;
 
+import com.ecommerce.auctionplatform.config.properties.FirebaseProperties;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
@@ -20,12 +20,11 @@ import java.io.InputStream;
 public class FirebaseConfig {
 
     private final ResourceLoader resourceLoader;
+    private final FirebaseProperties firebaseProperties;
 
-    @Value("${app.firebase.config-path}")
-    private String configPath;
-
-    public FirebaseConfig(ResourceLoader resourceLoader) {
+    public FirebaseConfig(ResourceLoader resourceLoader, FirebaseProperties firebaseProperties) {
         this.resourceLoader = resourceLoader;
+        this.firebaseProperties = firebaseProperties;
     }
 
     @PostConstruct
@@ -33,6 +32,7 @@ public class FirebaseConfig {
         try {
             if (FirebaseApp.getApps().isEmpty()) {
                 FirebaseOptions options;
+                String configPath = firebaseProperties.configPath();
                 Resource resource = configPath == null || configPath.isBlank()
                         ? null
                         : resourceLoader.getResource(configPath);

@@ -1,46 +1,29 @@
 package com.ecommerce.auctionplatform.shared.domain.enums;
 
-public enum DomainErrorCode {
-    ACCOUNT_INACTIVE,
-    ACCOUNT_LOCKED,
-    ADDRESS_NOT_FOUND,
-    ALREADY_LEADING,
-    AUCTION_ENDED,
-    AUCTION_NOT_FOUND,
-    BAD_REQUEST,
-    BID_TOO_LOW,
-    CANNOT_BID_OWN_AUCTION,
-    CATEGORY_NOT_FOUND,
-    DISPUTE_ALREADY_EXISTS,
-    DISPUTE_ALREADY_RESOLVED,
-    DISPUTE_EXPIRED,
-    DISPUTE_NOT_FOUND,
-    EKYC_ID_NOT_FOUND,
-    EMAIL_EXISTED,
-    INSUFFICIENT_BALANCE,
-    INVALID_CREDENTIALS,
-    INVALID_DISPUTE_OUTCOME,
-    INVALID_EKYC_IMAGE,
-    INVALID_PIN,
-    LOW_REPUTATION,
-    NOT_AUCTON_OWNER,
-    NOTIFICATION_NOT_FOUND,
-    ORDER_ALREADY_REVIEWED,
-    ORDER_NOT_ELIGIBLE_FOR_DISPUTE,
-    ORDER_NOT_ELIGIBLE_FOR_REVIEW,
-    ORDER_NOT_FOUND,
-    PAYMENT_METHOD_NOT_SUPPORTED,
-    PHONE_EXISTED,
-    ROLE_NOT_EXISTS,
-    ROLE_NOT_FOUND,
-    TRANSACTION_NOT_FOUND,
-    UNVERIFIED_USER,
-    USER_NOT_FOUND,
-    USER_OR_PASSWORD_INCORRECT,
-    USER_UNDERAGE,
-    USERNAME_EXISTED,
-    WALLET_FROZEN,
-    WALLET_NOT_FOUND,
-    WALLET_PIN_NOT_SET,
-    WALLET_PIN_WRONG
+/**
+ * Interface đại diện cho mã lỗi nghiệp vụ của từng Bounded Context.
+ * Mỗi module tự định nghĩa enum lỗi của riêng mình và implement interface này.
+ * Hoàn toàn framework-free (không phụ thuộc Spring Web / Jakarta).
+ */
+public interface DomainErrorCode {
+    String name();
+
+    default String getMessage() {
+        return name();
+    }
+
+    /**
+     * HTTP status code semantic (ví dụ: 400 Bad Request, 404 Not Found, 403 Forbidden).
+     * Mặc định cho vi phạm quy tắc nghiệp vụ là 400 Bad Request.
+     */
+    default int getHttpStatus() {
+        return 400;
+    }
+
+    /**
+     * Mã số lỗi nghiệp vụ đặc thù (business code >= 1000) nếu có. Null nếu không cần.
+     */
+    default Integer getBusinessCode() {
+        return null;
+    }
 }

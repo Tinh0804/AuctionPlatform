@@ -39,6 +39,9 @@ spring:
       ddl-auto: ${JPA_DDL_AUTO:update}
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        generate_statistics: ${HIBERNATE_GENERATE_STATISTICS:false}
     show-sql: ${JPA_SHOW_SQL:false}
     format-sql: true
   lifecycle:
@@ -134,3 +137,9 @@ management:
       probes:
         enabled: true
       show-details: never
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId}] %-5level %logger{36} - %msg%n"
+  level:
+    org.hibernate.stat: ${HIBERNATE_STAT_LOG_LEVEL:INFO}
