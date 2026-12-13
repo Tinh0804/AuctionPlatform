@@ -3,5 +3,25 @@ antigravity.json
 /backup_payment_files/**.jsx
 
 # Local deployment secrets and generated database backups
+.env
+.env.*
+!.env.example
 /deploy/.env
 /deploy/backups/
+
+# AI Agent Policies (commit core policies + auction-* skills, ignore 3rd-party generic skills)
+.agents/*
+!.agents/constraints/
+!.agents/constraints/**
+!.agents/rules/
+!.agents/rules/**
+!.agents/instructions/
+!.agents/instructions/**
+!.agents/workflows/
+!.agents/workflows/**
+!.agents/memory/
+!.agents/memory/**
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/auction-*/
+!.agents/skills/auction-*/**
