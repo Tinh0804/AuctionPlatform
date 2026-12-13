@@ -2,7 +2,7 @@
 // src/routes/AppRoutes.jsx
 // Tập trung toàn bộ định nghĩa route của ứng dụng
 // ============================================================
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '@/app/layouts/MainLayout';
 import AuthLayout from '@/app/layouts/AuthLayout';
 import ProtectedRoute from '@/app/routes/ProtectedRoute';
@@ -27,7 +27,6 @@ import SupportPage from '@/pages/bidder/profile/SupportPage';
 import SettingsPage from '@/pages/bidder/profile/SettingsPage';
 
 import EKyc from '@/pages/bidder/EKyc';
-import Checkout from '@/pages/bidder/Checkout';
 import PaymentResult from '@/pages/bidder/PaymentResult';
 import OrderPayPage from '@/pages/bidder/OrderPayPage';
 
@@ -90,7 +89,7 @@ const AppRoutes = () => {
           <Route path="settings" element={<SettingsPage />} />
         </Route>
         <Route path="ekyc" element={<ProtectedRoute><EKyc /></ProtectedRoute>} />
-        <Route path="invoices/:invoice_id/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+        <Route path="invoices/:invoice_id/checkout" element={<ProtectedRoute><Navigate to="/profile/orders" replace /></ProtectedRoute>} />
         <Route path="orders/:orderId/pay" element={<ProtectedRoute><OrderPayPage /></ProtectedRoute>} />
         <Route path="orders/:orderId/dispute" element={<ProtectedRoute><CreateDisputePage /></ProtectedRoute>} />
         

@@ -30,7 +30,7 @@ export const ROUTES = {
   AUCTIONS: '/auctions',
   AUCTION_DETAIL: '/auctions/:id',
   CREATE_AUCTION: '/auctions/create',
-  CHECKOUT: '/invoices/:invoice_id/checkout',
+  CHECKOUT: '/orders/:orderId/pay',
   PAYMENT_RESULT: '/payment/:status',
   NOT_FOUND: '*',
 };

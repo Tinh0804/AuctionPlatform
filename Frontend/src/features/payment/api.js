@@ -5,24 +5,24 @@
 import apiClient from '@/shared/api/apiClient';
 
 /**
- * Lấy thông tin invoice để checkout
+ * Lấy thông tin đơn hàng để thanh toán
  */
-export const getInvoice = (invoiceId) =>
-  apiClient.get(`/invoices/${invoiceId}`).then((r) => r.data);
+export const getOrderDetail = (orderId) =>
+  apiClient.get(`/orders/${orderId}`).then((r) => r.data);
 
-export const createMomoPayment = (invoiceId) =>
+export const initiateOrderPayment = (orderId, paymentMethod, returnUrl) =>
   apiClient
-    .post(`/payments/momo/create`, { invoice_id: invoiceId })
+    .post(`/orders/${orderId}/initiate-payment`, { paymentMethod, returnUrl })
     .then((r) => r.data);
 
-export const createVnpayPayment = (invoiceId) =>
+export const payOrderWithEscrow = (orderId, pinCode) =>
   apiClient
-    .post(`/payments/vnpay/create`, { invoice_id: invoiceId })
+    .post(`/orders/${orderId}/pay-escrow`, { pinCode })
     .then((r) => r.data);
 
-export const depositWallet = (amount) =>
+export const depositWallet = (amount, paymentMethod = 'VNPAY') =>
   apiClient
-    .post('/wallets/deposit/momo', { amount })
+    .post('/wallets/deposit', { amount, paymentMethod })
     .then((r) => r.data);
 
 export const verifyMomoReturn = (params) =>

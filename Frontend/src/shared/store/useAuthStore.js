@@ -11,19 +11,22 @@ const useAuthStore = create(
     (set) => ({
       token: localStorage.getItem(TOKEN_KEY) || null,
       user: null,
+      isHydrating: false,
 
       setToken: (token) => {
         localStorage.setItem(TOKEN_KEY, token);
         set({ token });
       },
 
-      setUser: (user) => set({ user }),
+      setUser: (user) => set({ user, isHydrating: false }),
+
+      setHydrating: (isHydrating) => set({ isHydrating }),
 
       logout: () => {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(REFRESH_TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
-        set({ token: null, user: null });
+        set({ token: null, user: null, isHydrating: false });
       },
 
       isAuthenticated: () => {

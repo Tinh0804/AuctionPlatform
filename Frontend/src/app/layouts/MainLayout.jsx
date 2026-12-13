@@ -264,7 +264,13 @@ const MainLayout = () => {
                             <p className={`text-sm font-semibold mb-1 pr-6 ${n.is_read ? 'text-[#2F2418]/45' : 'text-[#2F2418]'}`}>{n.title}</p>
                             <p className="text-xs text-[#2F2418]/50 leading-relaxed line-clamp-2 mb-2">{n.message}</p>
                             <Link
-                              to={n.type === 'auction_won' ? `/invoices/${n.reference_id}/checkout` : n.type === 'auction_failed' ? `/auctions/create?relist_id=${n.reference_id}` : '/profile'}
+                              to={
+                                n.type === 'AUCTION_WON' || n.type === 'AUCTION_PROMOTED' || n.type === 'ORDER_COMPLETED' || n.type === 'auction_won'
+                                  ? '/profile/orders'
+                                  : (n.type === 'AUCTION_FAILED' || n.type === 'auction_failed')
+                                    ? `/auctions/create?relist_id=${n.reference_id || n.referenceId || ''}`
+                                    : '/profile'
+                              }
                               onClick={() => {
                                 if (!n.is_read) {
                                   authApi.markNotificationRead(n.id).then(() => {

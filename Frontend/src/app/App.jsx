@@ -16,10 +16,11 @@ function ScrollToTop() {
 }
 
 function App() {
-  const { token, user, setUser, logout } = useAuthStore();
+  const { token, user, setUser, setHydrating, logout } = useAuthStore();
 
   useEffect(() => {
     if (token && !user) {
+      setHydrating(true);
       getMyInfo()
         .then((res) => {
           setUser(res);
@@ -27,9 +28,12 @@ function App() {
         .catch((err) => {
           console.error('Failed to restore session:', err);
           logout();
+        })
+        .finally(() => {
+          setHydrating(false);
         });
     }
-  }, [token, user, setUser, logout]);
+  }, [token, user, setUser, setHydrating, logout]);
 
   return (
     <ToastProvider>
