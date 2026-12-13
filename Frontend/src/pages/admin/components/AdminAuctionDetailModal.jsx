@@ -13,8 +13,8 @@ export default function AdminAuctionDetailModal({ auctionId, onClose, onStatusCh
             try {
                 setLoading(true);
                 const res = await adminApi.getAuctionDetail(auctionId);
-                if (res.result) {
-                    setDetail(res.result);
+                if (res) {
+                    setDetail(res);
                 }
             } catch (error) {
                 toast.error("Không thể tải chi tiết phiên đấu giá");

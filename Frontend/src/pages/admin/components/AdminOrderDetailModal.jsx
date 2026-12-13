@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, ShoppingBag, CreditCard, Truck, AlertTriangle, CheckCircle, PackageX } from 'lucide-react';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import toast from 'react-hot-toast';
 
 const STATUS_COLORS = {
@@ -38,7 +39,7 @@ export default function AdminOrderDetailModal({ order, onClose, onRefresh }) {
             onRefresh();
             onClose();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Lỗi khi hủy đơn hàng');
+            toast.error(getApiErrorMessage(error, 'Lỗi khi hủy đơn hàng'));
         } finally {
             setSubmitting(false);
         }
@@ -52,7 +53,7 @@ export default function AdminOrderDetailModal({ order, onClose, onRefresh }) {
             onRefresh();
             onClose();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Lỗi khi cập nhật thanh toán');
+            toast.error(getApiErrorMessage(error, 'Lỗi khi cập nhật thanh toán'));
         } finally {
             setSubmitting(false);
         }

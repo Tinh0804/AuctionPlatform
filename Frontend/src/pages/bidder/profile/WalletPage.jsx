@@ -79,7 +79,7 @@ export default function WalletPage() {
         const fetchHistory = async () => {
             try {
                 const res = await getWalletHistory();
-                if (res.result) setTransactions(res.result);
+                if (Array.isArray(res)) setTransactions(res);
             } catch (error) {
                 console.error("Lỗi lấy lịch sử giao dịch:", error);
             } finally {
@@ -96,13 +96,13 @@ export default function WalletPage() {
         }
         try {
             const res = await requestDeposit(depositAmount, provider);
-            if (res.result?.payment_url) {
-                window.location.href = res.result.payment_url;
-            } else if (res.result?.message) {
-                alert(res.result.message);
+            if (res?.payment_url || res?.paymentUrl) {
+                window.location.href = res.payment_url || res.paymentUrl;
+            } else if (res?.message) {
+                alert(res.message);
             }
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi tạo yêu cầu nạp tiền");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi tạo yêu cầu nạp tiền");
         }
     };
 
@@ -118,7 +118,7 @@ export default function WalletPage() {
             setShowWithdrawModal(false);
             fetchProfile();
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi tạo yêu cầu rút tiền. Kiểm tra lại số dư.");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi tạo yêu cầu rút tiền. Kiểm tra lại số dư.");
         }
     };
 
@@ -198,7 +198,7 @@ export default function WalletPage() {
             setShowSuccessPopup(true);
             closePinModal();
         } catch (error) {
-            setPinMessage({ type: 'error', text: error.response?.data?.detail || 'Không thể thiết lập mã PIN. Vui lòng thử lại.' });
+            setPinMessage({ type: 'error', text: error.response?.data?.detail || error.response?.data?.message || 'Không thể thiết lập mã PIN. Vui lòng thử lại.' });
         } finally { setPinLoading(false); }
     };
 

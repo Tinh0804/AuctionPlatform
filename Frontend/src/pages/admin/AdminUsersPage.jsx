@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Search, MoreVertical, Filter, UserX, UserCheck, Eye, Lock, Unlock, ShieldAlert, ShieldCheck, Edit2, Trash2 } from 'lucide-react';
 import { adminApi } from '@/features/admin/api';
+import { extractPaginated, getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { useToast } from '@/shared/ui/Toast';
 import AdminEditUserModal from './components/AdminEditUserModal';
 
@@ -19,11 +20,10 @@ export default function AdminUsersPage() {
     const fetchUsers = useCallback(async () => {
         try {
             setLoading(true);
-            const res = await adminApi.getAllUsers({ keyword, page, size: 10 });
-            if (res.result) {
-                setUsers(res.result.content);
-                setTotalPages(res.result.totalPages);
-            }
+            const res = await adminApi.getAllUsers({ keyword, page: page + 1, limit: 10 });
+            const { items, totalPages: nextTotalPages } = extractPaginated(res, 10);
+            setUsers(items);
+            setTotalPages(nextTotalPages);
         } catch (error) {
             toast.error("Không thể tải danh sách người dùng");
         } finally {
@@ -43,8 +43,8 @@ export default function AdminUsersPage() {
             setDetailLoading(true);
             setIsViewModalOpen(true);
             const res = await adminApi.getUserDetail(id);
-            if (res.result) {
-                setSelectedUser(res.result);
+            if (res) {
+                setSelectedUser(res);
             }
         } catch (error) {
             toast({ title: "Lỗi", description: "Không thể tải chi tiết người dùng", type: "error" });
@@ -71,7 +71,7 @@ export default function AdminUsersPage() {
             }
             fetchUsers();
         } catch (error) {
-            toast.error(error.response?.data?.message || "Có lỗi xảy ra");
+            toast.error(getApiErrorMessage(error, "Có lỗi xảy ra"));
         }
     };
 
@@ -90,7 +90,7 @@ export default function AdminUsersPage() {
                 }));
             }
         } catch (error) {
-            toast.error(error.response?.data?.message || "Có lỗi xảy ra");
+            toast.error(getApiErrorMessage(error, "Có lỗi xảy ra"));
         }
     };
 
@@ -119,7 +119,7 @@ export default function AdminUsersPage() {
         } catch (error) {
             toast({ 
                 title: "Lỗi", 
-                description: error.response?.data?.message || "Không thể xóa người dùng", 
+                description: getApiErrorMessage(error, "Không thể xóa người dùng"), 
                 type: "error" 
             });
         }

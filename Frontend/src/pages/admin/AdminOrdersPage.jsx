@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ShoppingBag, Search, Filter, ChevronLeft, ChevronRight, CheckCircle, Clock, Truck, CalendarHeart, RefreshCw, XCircle, AlertTriangle } from 'lucide-react';
 import { adminApi } from '@/features/admin/api';
+import { extractPaginated } from '@/shared/api/apiHelpers';
 import AdminOrderDetailModal from './components/AdminOrderDetailModal';
 
 const STATUS_CONFIG = {
@@ -37,13 +38,13 @@ export default function AdminOrdersPage() {
                 params.status = status;
             }
             const res = await adminApi.getAllOrders(params);
-            const pageData = res.result || {};
-            setOrders(pageData.content || []);
+            const pageData = extractPaginated(res, pagination.pageSize);
+            setOrders(pageData.items);
             setPagination({
-                currentPage: (pageData.number || 0) + 1,
-                totalPages: pageData.totalPages || 1,
-                totalElements: pageData.totalElements || 0,
-                pageSize: pageData.size || 10
+                currentPage: pageData.page,
+                totalPages: pageData.totalPages,
+                totalElements: pageData.total,
+                pageSize: pageData.limit
             });
         } catch (error) {
             console.error('Error fetching orders:', error);

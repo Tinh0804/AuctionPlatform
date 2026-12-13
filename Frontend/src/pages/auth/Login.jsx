@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, User, ArrowRight } from 'lucide-react';
 import gsap from 'gsap';
 import { authApi } from '@/features/auth/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import useAuthStore from '@/shared/store/useAuthStore';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
@@ -33,9 +34,9 @@ export default function Login() {
                 passWord: formData.password
             });
 
-            const token = res.result?.token;
-            const refreshToken = res.result?.refreshToken;
-            const account = res.result?.account;
+            const token = res?.token;
+            const refreshToken = res?.refreshToken;
+            const account = res?.account;
 
             if (token) {
                 localStorage.setItem(TOKEN_KEY, token);
@@ -47,7 +48,7 @@ export default function Login() {
 
                 try {
                     const myInfoRes = await authApi.getMyInfo();
-                    useAuthStore.getState().setUser(myInfoRes.result || myInfoRes);
+                    useAuthStore.getState().setUser(myInfoRes);
                 } catch (err) {
                     useAuthStore.getState().setUser(account);
                 }
@@ -57,11 +58,7 @@ export default function Login() {
                 setError("Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản.");
             }
         } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                err.response?.data?.detail ||
-                "Tên đăng nhập hoặc mật khẩu không chính xác"
-            );
+            setError(getApiErrorMessage(err, "Tên đăng nhập hoặc mật khẩu không chính xác"));
         } finally {
             setLoading(false);
         }

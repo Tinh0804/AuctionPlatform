@@ -67,7 +67,7 @@ const MainLayout = () => {
   useEffect(() => {
     if (token && !user) {
       authApi.getMyInfo()
-        .then(res => setUser(res.result || res))
+        .then(res => setUser(res))
         .catch(() => { });
     }
   }, [token, user, setUser]);
@@ -76,7 +76,7 @@ const MainLayout = () => {
   useEffect(() => {
     if (token) {
       authApi.getNotifications()
-        .then(res => setNotifications(Array.isArray(res.result) ? res.result : (Array.isArray(res) ? res : [])))
+        .then(res => setNotifications(Array.isArray(res) ? res : []))
         .catch(console.error);
     }
   }, [token]);

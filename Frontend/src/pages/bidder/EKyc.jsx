@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '@/shared/api/apiClient';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { ShieldCheck, Upload, AlertCircle, CheckCircle2, CreditCard, Lock, Eye, ArrowLeft, ImagePlus } from 'lucide-react';
 
 export default function EKyc() {
@@ -48,7 +49,7 @@ export default function EKyc() {
             setSuccess(true);
             setTimeout(() => navigate('/profile'), 3000);
         } catch (err) {
-            setError(err.response?.data?.message || err.response?.data?.detail || "Có lỗi xảy ra trong quá trình xác thực");
+            setError(getApiErrorMessage(err, "Có lỗi xảy ra trong quá trình xác thực"));
         } finally {
             setLoading(false);
         }

@@ -30,11 +30,11 @@ export default function OrdersPage() {
     useEffect(() => {
         // Fetch data
         apiClient.get('/orders/me/purchases')
-            .then(res => setPurchases(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setPurchases(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
 
         apiClient.get('/orders/me/sales')
-            .then(res => setSales(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setSales(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
     }, []);
 
@@ -44,12 +44,15 @@ export default function OrdersPage() {
             return;
         }
         try {
-            await apiClient.post(`/orders/${showShippingModal}/shipping`, shippingInfo);
+            await apiClient.post(`/orders/${showShippingModal}/shipping`, {
+                shippingProvider: shippingInfo.carrier_name,
+                trackingCode: shippingInfo.tracking_number,
+            });
             alert("Cập nhật vận đơn thành công!");
             setShowShippingModal(null);
-            apiClient.get('/orders/me/sales').then(res => setSales(res.data?.result || (Array.isArray(res.data) ? res.data : [])));
+            apiClient.get('/orders/me/sales').then(res => setSales(Array.isArray(res.data) ? res.data : []));
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi cập nhật vận đơn");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi cập nhật vận đơn");
         }
     };
 
@@ -58,9 +61,9 @@ export default function OrdersPage() {
         try {
             await apiClient.post(`/orders/${orderId}/confirm-delivery`);
             alert("Xác nhận đã nhận hàng thành công!");
-            apiClient.get('/orders/me/purchases').then(res => setPurchases(res.data?.result || []));
+            apiClient.get('/orders/me/purchases').then(res => setPurchases(Array.isArray(res.data) ? res.data : []));
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi xác nhận");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi xác nhận");
         }
     };
 
@@ -69,9 +72,9 @@ export default function OrdersPage() {
             await apiClient.post(`/orders/${showReviewModal}/complete`, reviewInfo);
             alert("Đã gửi đánh giá thành công!");
             setShowReviewModal(null);
-            apiClient.get('/orders/me/purchases').then(res => setPurchases(res.data?.result || (Array.isArray(res.data) ? res.data : [])));
+            apiClient.get('/orders/me/purchases').then(res => setPurchases(Array.isArray(res.data) ? res.data : []));
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi gửi đánh giá");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi gửi đánh giá");
         }
     };
 

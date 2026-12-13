@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, User, Mail, Phone, ArrowRight, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import gsap from 'gsap';
 import { authApi } from '@/features/auth/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { registerSchema } from '@/shared/schemas/dto';
 import { useToast } from '@/shared/ui/Toast';
 import { Button } from '@/shared/ui/Button';
@@ -81,14 +82,15 @@ export default function Register() {
                 navigate('/login');
             }, 1800);
         } catch (err) {
-            const message = err.response?.data?.message || err.response?.data?.detail || 'Có lỗi xảy ra trong quá trình đăng ký.';
+            const message = getApiErrorMessage(err, 'Có lỗi xảy ra trong quá trình đăng ký.');
+            const errCode = err.response?.data?.code;
             toast.error(message);
-            if (message.includes('Username')) {
-                setErrors(prev => ({ ...prev, username: 'Tên đăng nhập đã tồn tại trên hệ thống' }));
-            } else if (message.includes('Email')) {
-                setErrors(prev => ({ ...prev, email: 'Email đã được đăng ký sử dụng' }));
-            } else if (message.includes('Phone')) {
-                setErrors(prev => ({ ...prev, phone: 'Số điện thoại đã được đăng ký sử dụng' }));
+            if (errCode === 'USERNAME_EXISTED' || message.includes('Username')) {
+                setErrors(prev => ({ ...prev, username: message }));
+            } else if (errCode === 'EMAIL_EXISTED' || message.includes('Email')) {
+                setErrors(prev => ({ ...prev, email: message }));
+            } else if (errCode === 'PHONE_EXISTED' || message.includes('Phone')) {
+                setErrors(prev => ({ ...prev, phone: message }));
             } else {
                 setErrors({ server: message });
             }

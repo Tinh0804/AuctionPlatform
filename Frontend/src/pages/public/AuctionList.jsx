@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Clock3, Filter, Gavel, Search, SlidersHorizontal, Users, X, Grid, List } from 'lucide-react';
 import apiClient from '@/shared/api/apiClient';
+import { extractPaginated } from '@/shared/api/apiHelpers';
 import EmptyState from '@/shared/ui/EmptyState';
 import { Card } from '@/shared/ui/Card';
 
@@ -57,7 +58,7 @@ function AuctionList() {
 
     useEffect(() => {
         apiClient.get('/auctions/categories')
-            .then(res => setCategories(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setCategories(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
     }, []);
 
@@ -69,9 +70,8 @@ function AuctionList() {
         const qs = params.toString();
         apiClient.get(`/auctions${qs ? '?' + qs : ''}`)
             .then(res => {
-                const data = res.data;
-                const auctionsList = Array.isArray(data) ? data : (data?.content || data?.result || []);
-                setAuctions(auctionsList);
+                const { items } = extractPaginated(res.data, 12);
+                setAuctions(items);
             })
             .catch(console.error);
     }, [currentStatus, currentCategory]);

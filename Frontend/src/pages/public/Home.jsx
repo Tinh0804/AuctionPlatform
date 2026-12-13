@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSearchParams, Link } from 'react-router-dom';
 import apiClient from '@/shared/api/apiClient';
+import { extractPaginated } from '@/shared/api/apiHelpers';
 import Skeleton from '@/shared/ui/Skeleton';
 import { useScrollAnimation } from '@/shared/hooks/useScrollAnimation';
 import { useRipple, useMagnetic } from '@/shared/hooks/useRipple';
@@ -151,7 +152,7 @@ export default function Home() {
 
     useEffect(() => {
         apiClient.get('/auctions/categories')
-            .then(res => setCategories(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setCategories(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
     }, []);
 
@@ -164,14 +165,8 @@ export default function Home() {
         const qs = params.toString();
         apiClient.get(`/auctions${qs ? '?' + qs : ''}`)
             .then(res => {
-                const data = res.data?.result;
-                let auctionsList = [];
-                if (Array.isArray(data)) {
-                    auctionsList = data;
-                } else if (data && Array.isArray(data.content)) {
-                    auctionsList = data.content;
-                }
-                setAuctions(auctionsList);
+                const { items } = extractPaginated(res.data, 12);
+                setAuctions(items);
                 setLoading(false);
             })
             .catch(err => {

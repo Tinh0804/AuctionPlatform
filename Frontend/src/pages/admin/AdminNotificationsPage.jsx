@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { Send, Users, User, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -44,7 +45,7 @@ export default function AdminNotificationsPage() {
             toast.success('Gửi thông báo thành công');
             setForm({ sendType: 'broadcast', roleName: 'USER', userId: '', title: '', content: '', type: 'ADMIN_ANNOUNCEMENT' });
         } catch (err) {
-            setError(err?.response?.data?.message || 'Gửi thông báo thất bại');
+            setError(getApiErrorMessage(err, 'Gửi thông báo thất bại'));
         } finally {
             setLoading(false);
         }

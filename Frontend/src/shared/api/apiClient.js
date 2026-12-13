@@ -87,7 +87,7 @@ apiClient.interceptors.response.use(
 
       try {
         const res = await axios.post(`${API_URL}/auth/refresh`, { token, refreshToken });
-        const payload = res.data?.result || res.data;
+        const payload = res.data;
         const newToken = payload?.token;
         const newRefreshToken = payload?.refreshToken;
         if (newToken) {

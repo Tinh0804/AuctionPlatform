@@ -3,6 +3,8 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { authApi } from '@/features/auth/api';
 import useAuthStore from '@/shared/store/useAuthStore';
+import { REFRESH_TOKEN_KEY } from '@/config/constants';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 
 const OAuthCallbackPage = () => {
   const { provider } = useParams();
@@ -40,18 +42,19 @@ const OAuthCallbackPage = () => {
           redirect_uri: redirectUri,
         });
 
-        if (response.status === 200 && response.result) {
-          const { token, refresh_token, account } = response.result;
+        if (response?.token) {
+          const { token, refreshToken, refresh_token, account } = response;
+          const nextRefreshToken = refreshToken || refresh_token;
           setToken(token);
-          if (refresh_token) {
-            localStorage.setItem('refreshToken', refresh_token);
+          if (nextRefreshToken) {
+            localStorage.setItem(REFRESH_TOKEN_KEY, nextRefreshToken);
           }
           
           // Lấy thông tin user ngay
           try {
             const userInfo = await authApi.getMyInfo();
-            if (userInfo.status === 200 && userInfo.result) {
-              setUser({ ...account, ...userInfo.result });
+            if (userInfo) {
+              setUser({ ...account, ...userInfo });
             } else {
               setUser(account); // Fallback
             }
@@ -62,11 +65,11 @@ const OAuthCallbackPage = () => {
           toast.success('Đăng nhập thành công!');
           navigate('/profile', { replace: true });
         } else {
-          toast.error(response.message || 'Lỗi khi đăng nhập bằng bên thứ 3.');
+          toast.error('Lỗi khi đăng nhập bằng bên thứ 3.');
           navigate('/login', { replace: true });
         }
       } catch (err) {
-        toast.error(err?.response?.data?.message || 'Lỗi xác thực. Vui lòng thử lại.');
+        toast.error(getApiErrorMessage(err, 'Lỗi xác thực. Vui lòng thử lại.'));
         navigate('/login', { replace: true });
       }
     };

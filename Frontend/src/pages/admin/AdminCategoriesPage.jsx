@@ -3,6 +3,7 @@ import { FolderOpen, Plus, Edit2, Trash2, Search, Gavel } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import AdminCategoryModal from './components/AdminCategoryModal';
 
 export default function AdminCategoriesPage() {
@@ -19,9 +20,7 @@ export default function AdminCategoriesPage() {
         try {
             setLoading(true);
             const res = await adminApi.getAllCategories();
-            if (res.result) {
-                setCategories(res.result);
-            }
+            setCategories(Array.isArray(res) ? res : []);
         } catch (error) {
             toast.error("Không thể tải danh sách danh mục");
         } finally {
@@ -41,7 +40,7 @@ export default function AdminCategoriesPage() {
             toast.success("Đã xóa danh mục");
             fetchCategories();
         } catch (error) {
-            toast.error(error.response?.data?.message || "Không thể xóa danh mục");
+            toast.error(getApiErrorMessage(error, "Không thể xóa danh mục"));
         }
     };
 

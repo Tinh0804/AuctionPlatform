@@ -22,15 +22,15 @@ export default function AdminDashboardPage() {
             try {
                 const overviewRes = await getOverviewStats(period);
                 
-                if (overviewRes.result) {
+                if (overviewRes) {
                     setOverview({
-                        totalUsers: overviewRes.result.totalUsers,
-                        totalAuctions: overviewRes.result.totalAuctions,
-                        totalOrders: overviewRes.result.totalOrders,
-                        totalDisputes: overviewRes.result.totalDisputes,
-                        totalRevenue: overviewRes.result.totalRevenue,
+                        totalUsers: overviewRes.totalUsers,
+                        totalAuctions: overviewRes.totalAuctions,
+                        totalOrders: overviewRes.totalOrders,
+                        totalDisputes: overviewRes.totalDisputes,
+                        totalRevenue: overviewRes.totalRevenue,
                     });
-                    setChartData(overviewRes.result.chartData || []);
+                    setChartData(overviewRes.chartData || []);
                 }
             } catch (error) {
                 console.error("Failed to fetch dashboard stats", error);

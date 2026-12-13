@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, CheckCircle, Clock, Save, Image as ImageIcon, ExternalLink, Gavel } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 
 export default function AdminDisputeDetailModal({ disputeId, onClose, onSuccess }) {
     const [dispute, setDispute] = useState(null);
@@ -16,8 +17,8 @@ export default function AdminDisputeDetailModal({ disputeId, onClose, onSuccess 
         const fetchDetail = async () => {
             try {
                 const res = await adminApi.getDisputeDetail(disputeId);
-                if (res.result) {
-                    setDispute(res.result);
+                if (res) {
+                    setDispute(res);
                 }
             } catch (error) {
                 toast.error("Không thể tải thông tin khiếu nại");
@@ -46,7 +47,7 @@ export default function AdminDisputeDetailModal({ disputeId, onClose, onSuccess 
             toast.success("Đã chốt phương án giải quyết!");
             onSuccess();
         } catch (error) {
-            toast.error(error.response?.data?.message || "Lỗi khi giải quyết khiếu nại");
+            toast.error(getApiErrorMessage(error, "Lỗi khi giải quyết khiếu nại"));
         } finally {
             setSubmitting(false);
         }

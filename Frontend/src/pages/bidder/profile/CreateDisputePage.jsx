@@ -20,7 +20,7 @@ export default function CreateDisputePage() {
     useEffect(() => {
         apiClient.get(`/orders/${orderId}`)
             .then(res => {
-                setOrder(res.data?.result || res.data);
+                setOrder(res.data);
                 setLoading(false);
             })
             .catch(err => {
@@ -76,7 +76,7 @@ export default function CreateDisputePage() {
             alert("Đã gửi khiếu nại thành công. Ban quản trị sẽ xem xét sớm nhất.");
             navigate('/bidder/profile/orders?sub=purchases');
         } catch (error) {
-            alert(error.response?.data?.detail || "Lỗi gửi khiếu nại");
+            alert(error.response?.data?.detail || error.response?.data?.message || "Lỗi gửi khiếu nại");
         } finally {
             setSubmitting(false);
         }

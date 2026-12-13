@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { updateMyInfo, updateMyPhone, uploadAvatar, addAddress, deleteAddress } from '@/features/auth/api';
 import { X, CheckCircle, AlertCircle, Upload, Trash2, Plus, MapPin } from 'lucide-react';
 import { auth } from '@/shared/api/firebase';
@@ -71,7 +72,7 @@ const EditProfileModal = ({ profile, onClose, onSuccess }) => {
             onSuccess();
             onClose();
         } catch (err) {
-            setError(err?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật thông tin.');
+            setError(getApiErrorMessage(err, 'Có lỗi xảy ra khi cập nhật thông tin.'));
         } finally {
             setLoading(false);
         }
@@ -141,7 +142,7 @@ const EditProfileModal = ({ profile, onClose, onSuccess }) => {
             setNewAddress({ addressLine: '', city: '', district: '', ward: '', isDefault: false });
             setShowAddAddress(false);
         } catch (err) {
-            setError(err?.response?.data?.message || 'Không thể thêm địa chỉ.');
+            setError(getApiErrorMessage(err, 'Không thể thêm địa chỉ.'));
         } finally {
             setLoading(false);
         }
@@ -155,7 +156,7 @@ const EditProfileModal = ({ profile, onClose, onSuccess }) => {
             await deleteAddress(id);
             await onSuccess();
         } catch (err) {
-            setError(err?.response?.data?.message || 'Không thể xóa địa chỉ.');
+            setError(getApiErrorMessage(err, 'Không thể xóa địa chỉ.'));
         } finally {
             setLoading(false);
         }

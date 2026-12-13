@@ -31,7 +31,7 @@ export default function Checkout() {
         setLoading(true);
         apiClient.get(`/invoices/${invoice_id}`)
             .then(res => {
-                const data = res.data?.result || res.data;
+                const data = res.data;
                 setInvoice(data);
                 setShippingName(data?.buyer_name || '');
                 setShippingPhone(data?.buyer_phone || '');
@@ -39,7 +39,7 @@ export default function Checkout() {
                 setLoading(false);
             })
             .catch(err => {
-                setError(err.response?.data?.detail || 'Không thể tải biên bản. Vui lòng thử lại.');
+                setError(err.response?.data?.detail || err.response?.data?.message || 'Không thể tải biên bản. Vui lòng thử lại.');
                 setLoading(false);
             });
     }, [invoice_id]);
@@ -68,7 +68,7 @@ export default function Checkout() {
             setShowPinModal(false);
             setShowSuccessPopup(true);
         } catch (e) {
-            const detail = e.response?.data?.detail || '';
+            const detail = e.response?.data?.detail || e.response?.data?.message || '';
             const status = e.response?.status;
             const isInsufficientError = 
                 detail.toLowerCase().includes('không đủ tiền') ||

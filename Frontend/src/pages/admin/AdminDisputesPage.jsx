@@ -18,9 +18,7 @@ export default function AdminDisputesPage() {
         try {
             setLoading(true);
             const res = await adminApi.getAllDisputes();
-            if (res.result) {
-                setDisputes(res.result);
-            }
+            setDisputes(Array.isArray(res) ? res : []);
         } catch (error) {
             toast.error("Không thể tải danh sách khiếu nại");
         } finally {

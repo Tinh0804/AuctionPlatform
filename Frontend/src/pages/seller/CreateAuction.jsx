@@ -59,11 +59,11 @@ export default function CreateAuction() {
 
     useEffect(() => {
         apiClient.get('/auctions/categories')
-            .then(res => setCategories(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setCategories(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
         if (relistId) {
             apiClient.get(`/auctions/${relistId}`).then(res => {
-                const auc = res.data?.result || res.data;
+                const auc = res.data;
                 setFormData(prev => ({
                     ...prev,
                     name: auc.product_name || '',
@@ -172,9 +172,9 @@ export default function CreateAuction() {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             toast.success('Đăng ký phiên đấu giá thành công! 🎉');
-            setTimeout(() => navigate(`/auctions/${res.data.result?.auctionId || res.data.auction_id}`), 1200);
+            setTimeout(() => navigate(`/auctions/${res.data?.auctionId || res.data?.auction_id}`), 1200);
         } catch (error) {
-            const detail = error.response?.data?.detail;
+            const detail = error.response?.data?.detail || error.response?.data?.message;
             const fieldNames = {
                 name: 'Tên vật phẩm', description: 'Mô tả', origin: 'Nguồn gốc',
                 category_id: 'Danh mục', start_price: 'Giá khởi điểm', step_price: 'Bước giá',

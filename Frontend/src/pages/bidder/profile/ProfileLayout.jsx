@@ -13,7 +13,7 @@ export default function ProfileLayout() {
     const fetchProfile = () => {
         getMyInfo()
             .then(res => {
-                setUser(res.result || res);
+                setUser(res);
                 setLoading(false);
             })
             .catch(() => { navigate('/login'); });

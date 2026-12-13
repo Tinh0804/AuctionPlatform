@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { useToast } from '@/shared/ui/Toast';
 
 export default function AdminEditUserModal({ user, onClose, onSuccess }) {
@@ -52,7 +53,7 @@ export default function AdminEditUserModal({ user, onClose, onSuccess }) {
         } catch (error) {
             toast({ 
                 title: 'Lỗi', 
-                description: error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật', 
+                description: getApiErrorMessage(error, 'Có lỗi xảy ra khi cập nhật'), 
                 type: 'error' 
             });
         } finally {

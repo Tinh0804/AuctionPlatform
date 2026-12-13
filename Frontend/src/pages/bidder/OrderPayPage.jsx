@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '@/shared/api/apiClient';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import { useToast } from '@/shared/ui/Toast';
 import {
     Wallet as WalletIcon, Lock, CheckCircle,
@@ -26,7 +27,7 @@ export default function OrderPayPage() {
         setLoading(true);
         apiClient.get(`/orders/${orderId}`)
             .then(res => {
-                const data = res.data?.result || res.data;
+                const data = res.data;
                 setOrder(data);
                 setLoading(false);
             })
@@ -52,14 +53,14 @@ export default function OrderPayPage() {
                 paymentMethod: method,
                 returnUrl
             });
-            const result = response.data?.result || response.data;
-            if (result.paymentUrl) {
+            const result = response.data;
+            if (result?.paymentUrl) {
                 window.location.href = result.paymentUrl;
             } else {
                 toast.error('Không tìm thấy link thanh toán');
             }
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Lỗi khởi tạo thanh toán');
+            toast.error(getApiErrorMessage(error, 'Lỗi khởi tạo thanh toán'));
         } finally {
             setPaying(false);
         }
@@ -80,13 +81,14 @@ export default function OrderPayPage() {
             setShowSuccessPopup(true);
         } catch (error) {
             const errCode = error.response?.data?.code;
-            if (errCode === 1014) { // INSUFFICIENT_BALANCE
+            const businessCode = error.response?.data?.business_code;
+            if (errCode === 'INSUFFICIENT_BALANCE' || businessCode === 1014 || errCode === 1014) {
                 setShowPinModal(false);
                 setShowInsufficientPopup(true);
-            } else if (errCode === 1022) { // INVALID_PIN
+            } else if (errCode === 'INVALID_PIN' || errCode === 'WALLET_PIN_WRONG' || businessCode === 1022 || errCode === 1022) {
                 toast.error('Mã PIN không chính xác.');
             } else {
-                toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi thanh toán.');
+                toast.error(getApiErrorMessage(error, 'Có lỗi xảy ra khi thanh toán.'));
             }
         } finally {
             setPaying(false);

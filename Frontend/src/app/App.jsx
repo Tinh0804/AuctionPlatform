@@ -22,7 +22,7 @@ function App() {
     if (token && !user) {
       getMyInfo()
         .then((res) => {
-          setUser(res.result || res);
+          setUser(res);
         })
         .catch((err) => {
           console.error('Failed to restore session:', err);

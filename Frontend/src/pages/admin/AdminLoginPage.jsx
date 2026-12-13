@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shield, Lock, User, Eye, EyeOff, Terminal } from 'lucide-react';
 import { login, getMyInfo } from '@/features/auth/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import useAuthStore from '@/shared/store/useAuthStore';
 import { REFRESH_TOKEN_KEY, TOKEN_KEY } from '@/config/constants';
 
@@ -24,9 +25,9 @@ export default function AdminLoginPage() {
                  passWord: formData.password
              });
              
-             const token = res.result?.token;
-             const refreshToken = res.result?.refreshToken;
-             const account = res.result?.account;
+             const token = res?.token;
+             const refreshToken = res?.refreshToken;
+             const account = res?.account;
              
              if (token) {
                  const role = account?.role?.name || account?.role;
@@ -43,7 +44,7 @@ export default function AdminLoginPage() {
                  
                  try {
                      const myInfoRes = await getMyInfo();
-                     useAuthStore.getState().setUser(myInfoRes.result || myInfoRes);
+                     useAuthStore.getState().setUser(myInfoRes);
                  } catch (err) {
                      useAuthStore.getState().setUser(account);
                  }
@@ -53,7 +54,7 @@ export default function AdminLoginPage() {
                  setError("Đăng nhập thất bại");
              }
         } catch(err) {
-             setError(err.message || err.response?.data?.message || err.response?.data?.detail || "Tên đăng nhập hoặc mật khẩu không chính xác");
+             setError(getApiErrorMessage(err, err?.message || "Tên đăng nhập hoặc mật khẩu không chính xác"));
         } finally {
             setLoading(false);
         }

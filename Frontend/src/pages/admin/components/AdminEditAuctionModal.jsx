@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 
 export default function AdminEditAuctionModal({ auctionDetail, onClose, onSuccess }) {
     const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export default function AdminEditAuctionModal({ auctionDetail, onClose, onSucces
 
     useEffect(() => {
         adminApi.getAllCategories().then(res => {
-            if (res.result) setCategories(res.result);
+            if (Array.isArray(res)) setCategories(res);
         });
         
         if (auctionDetail) {
@@ -61,7 +62,7 @@ export default function AdminEditAuctionModal({ auctionDetail, onClose, onSucces
             toast.success('Cập nhật phiên đấu giá thành công');
             onSuccess();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Có lỗi xảy ra');
+            toast.error(getApiErrorMessage(error, 'Có lỗi xảy ra'));
         } finally {
             setLoading(false);
         }

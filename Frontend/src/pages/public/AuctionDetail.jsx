@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, Clock3, Gavel, Info, Minus, Plus, Radio, TrendingUp, Award, Users } from 'lucide-react';
 import apiClient from '@/shared/api/apiClient';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 import Skeleton from '@/shared/ui/Skeleton';
 import Confetti from '@/shared/ui/Confetti';
 import { useToast } from '@/shared/ui/Toast';
@@ -53,7 +54,7 @@ export default function AuctionDetail() {
 
     const loadData = () => {
         apiClient.get(`/auctions/${id}`).then(res => {
-            const data = res.data?.result || res.data;
+            const data = res.data;
             if (data) {
                 const cover = data.images?.find(img => img.is_cover || img.isCover)?.url || data.images?.[0]?.url || '';
                 setAuction(data);
@@ -64,7 +65,7 @@ export default function AuctionDetail() {
             }
         }).catch(console.error);
         apiClient.get(`/auctions/${id}/bids`)
-            .then(res => setBids(res.data?.result || (Array.isArray(res.data) ? res.data : [])))
+            .then(res => setBids(Array.isArray(res.data) ? res.data : []))
             .catch(console.error);
     };
 
@@ -150,7 +151,7 @@ export default function AuctionDetail() {
             setShowConfetti(true);
             setTimeout(() => setShowConfetti(false), 4500);
         } catch (error) {
-            const message = error.response?.data?.detail || 'Lỗi tham gia đấu giá';
+            const message = getApiErrorMessage(error, 'Lỗi tham gia đấu giá');
             setErrorMsg(message);
             toast.error(message, 5500);
         }

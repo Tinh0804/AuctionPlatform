@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, Image as ImageIcon, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '@/features/admin/api';
+import { getApiErrorMessage } from '@/shared/api/apiHelpers';
 
 export default function AdminCategoryModal({ category, onClose, onSuccess }) {
     const [loading, setLoading] = useState(false);
@@ -52,7 +53,7 @@ export default function AdminCategoryModal({ category, onClose, onSuccess }) {
             }
             onSuccess();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Có lỗi xảy ra');
+            toast.error(getApiErrorMessage(error, 'Có lỗi xảy ra'));
         } finally {
             setLoading(false);
         }

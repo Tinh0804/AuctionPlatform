@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Scale, Search, Eye, Filter, CheckCircle, XCircle, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '@/features/admin/api';
+import { extractPaginated, getApiErrorMessage } from '@/shared/api/apiHelpers';
 import AdminAuctionDetailModal from './components/AdminAuctionDetailModal';
 import AdminEditAuctionModal from './components/AdminEditAuctionModal';
 import { Edit2, Trash2, ShoppingBag } from 'lucide-react';
@@ -31,14 +32,13 @@ export default function AdminAuctionsPage() {
     const fetchAuctions = useCallback(async () => {
         try {
             setLoading(true);
-            const params = { page, size: pageSize };
+            const params = { page: page + 1, limit: pageSize };
             if (statusFilter) params.status = statusFilter;
             
             const res = await adminApi.getAllAuctions(params);
-            if (res.result) {
-                setAuctions(res.result.content);
-                setTotalPages(res.result.totalPages);
-            }
+            const { items, totalPages: nextTotalPages } = extractPaginated(res, pageSize);
+            setAuctions(items);
+            setTotalPages(nextTotalPages);
         } catch (error) {
             toast.error("Không thể tải danh sách phiên đấu giá");
         } finally {
@@ -58,8 +58,8 @@ export default function AdminAuctionsPage() {
     const handleEdit = async (auction) => {
         try {
             const res = await adminApi.getAuctionDetail(auction.id);
-            if (res.result) {
-                setSelectedAuctionForEdit(res.result);
+            if (res) {
+                setSelectedAuctionForEdit(res);
                 setIsEditModalOpen(true);
             }
         } catch (error) {
@@ -74,7 +74,7 @@ export default function AdminAuctionsPage() {
             toast.success("Đã xóa phiên đấu giá");
             fetchAuctions();
         } catch (error) {
-            toast.error(error.response?.data?.message || "Không thể xóa");
+            toast.error(getApiErrorMessage(error, "Không thể xóa"));
         }
     };
 
@@ -87,7 +87,7 @@ export default function AdminAuctionsPage() {
             fetchAuctions();
             setIsDetailModalOpen(false);
         } catch (error) {
-            toast.error(error.response?.data?.message || "Thao tác thất bại");
+            toast.error(getApiErrorMessage(error, "Thao tác thất bại"));
         }
     };
 

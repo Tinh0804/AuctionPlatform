@@ -35,9 +35,9 @@ export const getCategories = () =>
 /**
  * Đặt giá (bid) vào một phiên đấu giá
  */
-export const placeBid = (auctionId, amount) =>
+export const placeBid = (auctionId, bidAmount) =>
   apiClient
-    .post(`/auctions/${auctionId}/bids`, { amount })
+    .post(`/auctions/${auctionId}/bid`, { bidAmount })
     .then((r) => r.data);
 
 /**
