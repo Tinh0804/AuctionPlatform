@@ -7,6 +7,7 @@ import lombok.Getter;
 public enum PaymentDomainErrorCode implements DomainErrorCode {
     INSUFFICIENT_BALANCE("Insufficient balance", 400),
     INVALID_AMOUNT("Invalid amount", 400),
+    INVALID_ORDER_TRANSITION("Invalid order state transition", 400),
     INVALID_PIN("Invalid PIN", 400),
     ORDER_ALREADY_REVIEWED("Order has already been reviewed", 400),
     ORDER_NOT_ELIGIBLE_FOR_REVIEW("Order is not eligible for review", 400),

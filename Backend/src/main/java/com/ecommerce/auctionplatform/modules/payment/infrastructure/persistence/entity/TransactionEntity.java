@@ -46,6 +46,9 @@ public class TransactionEntity {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal amount;
 
+    @Column(name = "balance_after", precision = 18, scale = 2)
+    private BigDecimal balanceAfter;
+
     @Builder.Default
     @Column(nullable = false, columnDefinition = "transaction_status")
     @Enumerated(EnumType.STRING)

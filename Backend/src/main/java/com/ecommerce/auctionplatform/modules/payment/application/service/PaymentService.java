@@ -71,10 +71,17 @@ public class PaymentService implements PaymentUseCase {
             return callbackResponse(gateway.gatewayType(), callback, TransactionStatus.FAILED);
         }
 
-        Transaction transaction = transactionRepository.findById(callback.transactionId())
+        Transaction transaction = transactionRepository.findByIdForUpdate(callback.transactionId())
                 .orElseThrow(() -> new AppException(ErrorCode.TRANSACTION_NOT_FOUND));
         if (transaction.getStatus() != TransactionStatus.PENDING) {
             return callbackResponse(gateway.gatewayType(), callback, transaction.getStatus());
+        }
+        String externalTxId = callback.externalTransactionId();
+        if (externalTxId != null && !externalTxId.isBlank()
+                && transactionRepository.existsByGatewayProviderAndGatewayTxId(gateway.gatewayType().name(), externalTxId)) {
+            transaction.markAsFailed("Duplicate external gateway transaction id");
+            transactionRepository.save(transaction);
+            return callbackResponse(gateway.gatewayType(), callback, TransactionStatus.FAILED);
         }
         if (callback.amount() == null || callback.amount().compareTo(transaction.getAmount()) != 0) {
             transaction.markAsFailed("Gateway callback amount does not match pending transaction");
@@ -83,9 +90,12 @@ public class PaymentService implements PaymentUseCase {
         }
 
         if (callback.successful()) {
-            transaction.markAsSuccess(callback.externalTransactionId(), callback.rawPayload());
+            transaction.markAsSuccess(externalTxId, callback.rawPayload());
+            BigDecimal balanceAfter = completeSuccessfulPayment(transaction);
+            if (balanceAfter != null) {
+                transaction.recordBalanceAfter(balanceAfter);
+            }
             transactionRepository.save(transaction);
-            completeSuccessfulPayment(transaction);
         } else {
             transaction.markAsFailed(callback.rawPayload());
             transactionRepository.save(transaction);
@@ -96,16 +106,17 @@ public class PaymentService implements PaymentUseCase {
                 callback.successful() ? TransactionStatus.SUCCESS : TransactionStatus.FAILED);
     }
 
-    private void completeSuccessfulPayment(Transaction transaction) {
+    private BigDecimal completeSuccessfulPayment(Transaction transaction) {
         if ("ORDER".equals(transaction.getReferenceType()) && transaction.getReferenceId() != null) {
             domainEventPublisher.publish(new OrderPaymentSucceededEvent(
                     transaction.getReferenceId(), transaction.getAmount()));
-            return;
+            return null;
         }
         Wallet wallet = walletRepository.findByIdForUpdate(transaction.getWalletId())
                 .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
         wallet.addBalance(transaction.getAmount());
         walletRepository.save(wallet);
+        return wallet.getAvailableBalance();
     }
 
     private Transaction pendingTransaction(PaymentCommand command, PaymentMethod method) {

@@ -92,6 +92,7 @@ public class WalletService implements WalletUseCase {
                 .walletId(wallet.getId())
                 .type(TransactionType.WITHDRAWAL)
                 .amount(request.amount())
+                .balanceAfter(wallet.getAvailableBalance())
                 .status(TransactionStatus.PENDING)
                 .referenceType("WITHDRAWAL")
                 .note("Rút tiền về " + request.bank() + " - " + maskAccount(request.accountNumber()))

@@ -5,8 +5,14 @@ import com.ecommerce.auctionplatform.modules.payment.application.mapper.OrderMap
 import com.ecommerce.auctionplatform.modules.payment.application.port.in.AdminOrderUseCase;
 import com.ecommerce.auctionplatform.modules.payment.application.port.in.OrderUseCase;
 import com.ecommerce.auctionplatform.modules.payment.domain.enums.OrderStatus;
+import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionStatus;
+import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionType;
 import com.ecommerce.auctionplatform.modules.payment.domain.model.Order;
+import com.ecommerce.auctionplatform.modules.payment.domain.model.Transaction;
+import com.ecommerce.auctionplatform.modules.payment.domain.model.Wallet;
 import com.ecommerce.auctionplatform.modules.payment.domain.repository.OrderRepository;
+import com.ecommerce.auctionplatform.modules.payment.domain.repository.TransactionRepository;
+import com.ecommerce.auctionplatform.modules.payment.domain.repository.WalletRepository;
 import com.ecommerce.auctionplatform.modules.payment.domain.valueobject.OrderSearchCriteria;
 import com.ecommerce.auctionplatform.shared.application.exception.AppException;
 import com.ecommerce.auctionplatform.shared.application.exception.ErrorCode;
@@ -26,6 +32,8 @@ public class AdminOrderService implements AdminOrderUseCase {
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
     private final OrderUseCase orderUseCase;
+    private final WalletRepository walletRepository;
+    private final TransactionRepository transactionRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -56,10 +64,37 @@ public class AdminOrderService implements AdminOrderUseCase {
     @Override
     @Transactional
     public OrderResponse cancelOrder(UUID id) {
-        Order order = order(id);
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         if (order.getStatus() == OrderStatus.COMPLETED || order.getStatus() == OrderStatus.CANCELLED) {
             throw new AppException(ErrorCode.INVALID_STATUS);
         }
+
+        if (order.getStatus() == OrderStatus.PAID
+                || order.getStatus() == OrderStatus.SHIPPING
+                || order.getStatus() == OrderStatus.DISPUTED) {
+            Wallet sellerWallet = walletRepository.findByUserIdForUpdate(order.getSellerId())
+                    .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
+            Wallet buyerWallet = walletRepository.findByUserIdForUpdate(order.getBuyerId())
+                    .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
+
+            sellerWallet.deductFrozenBalance(order.getTotalAmount());
+            buyerWallet.addBalance(order.getTotalAmount());
+            walletRepository.save(sellerWallet);
+            walletRepository.save(buyerWallet);
+
+            transactionRepository.save(Transaction.builder()
+                    .walletId(buyerWallet.getId())
+                    .type(TransactionType.DISPUTE_REFUND)
+                    .amount(order.getTotalAmount())
+                    .balanceAfter(buyerWallet.getAvailableBalance())
+                    .status(TransactionStatus.SUCCESS)
+                    .referenceType("ORDER")
+                    .referenceId(order.getId())
+                    .note("Admin huỷ đơn và hoàn tiền đơn hàng " + order.getId())
+                    .build());
+        }
+
         order.cancel();
         return orderMapper.toOrderResponse(orderRepository.save(order));
     }
@@ -67,7 +102,8 @@ public class AdminOrderService implements AdminOrderUseCase {
     @Override
     @Transactional
     public OrderResponse forcePayOrder(UUID id) {
-        Order order = order(id);
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new AppException(ErrorCode.INVALID_STATUS);
         }

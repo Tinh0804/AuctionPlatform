@@ -68,7 +68,7 @@ class PaymentServiceTest {
                 .build();
         when(gateway.verifyCallback(Map.of("orderId", transactionId.toString())))
                 .thenReturn(callback(transactionId, new BigDecimal("100000"), true, true));
-        when(transactionRepository.findById(transactionId)).thenReturn(Optional.of(transaction));
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(transaction));
         when(walletRepository.findByIdForUpdate(walletId)).thenReturn(Optional.of(wallet));
 
         var response = paymentService.processCallback(
@@ -76,9 +76,60 @@ class PaymentServiceTest {
 
         assertEquals("SUCCESS", response.getPaymentStatus());
         assertEquals(TransactionStatus.SUCCESS, transaction.getStatus());
+        assertEquals(new BigDecimal("100000"), transaction.getBalanceAfter());
         assertEquals(new BigDecimal("100000"), wallet.getAvailableBalance());
         verify(transactionRepository).save(transaction);
         verify(walletRepository).save(wallet);
+    }
+
+    @Test
+    void alreadySucceededCallbackDoesNotDoubleCreditWallet() {
+        UUID transactionId = UUID.randomUUID();
+        UUID walletId = UUID.randomUUID();
+        Transaction alreadyDone = Transaction.builder()
+                .id(transactionId)
+                .walletId(walletId)
+                .type(TransactionType.DEPOSIT)
+                .amount(new BigDecimal("100000"))
+                .status(TransactionStatus.SUCCESS)
+                .build();
+        when(gateway.verifyCallback(Map.of("orderId", transactionId.toString())))
+                .thenReturn(callback(transactionId, new BigDecimal("100000"), true, true));
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(alreadyDone));
+
+        var response = paymentService.processCallback(
+                PaymentMethod.MOMO, Map.of("orderId", transactionId.toString()));
+
+        assertEquals("SUCCESS", response.getPaymentStatus());
+        verify(walletRepository, never()).findByIdForUpdate(walletId);
+        verify(walletRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(transactionRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void duplicateExternalTransactionIdIsRejectedWithoutCreditingWallet() {
+        UUID transactionId = UUID.randomUUID();
+        UUID walletId = UUID.randomUUID();
+        Transaction transaction = Transaction.builder()
+                .id(transactionId)
+                .walletId(walletId)
+                .type(TransactionType.DEPOSIT)
+                .amount(new BigDecimal("100000"))
+                .status(TransactionStatus.PENDING)
+                .build();
+        when(gateway.verifyCallback(Map.of("orderId", transactionId.toString())))
+                .thenReturn(callback(transactionId, new BigDecimal("100000"), true, true));
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(transaction));
+        when(transactionRepository.existsByGatewayProviderAndGatewayTxId("MOMO", "external-transaction"))
+                .thenReturn(true);
+
+        var response = paymentService.processCallback(
+                PaymentMethod.MOMO, Map.of("orderId", transactionId.toString()));
+
+        assertEquals("FAILED", response.getPaymentStatus());
+        assertEquals(TransactionStatus.FAILED, transaction.getStatus());
+        verify(walletRepository, never()).findByIdForUpdate(walletId);
+        verify(walletRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -94,7 +145,7 @@ class PaymentServiceTest {
                 .build();
         when(gateway.verifyCallback(Map.of()))
                 .thenReturn(callback(transactionId, new BigDecimal("99999"), true, true));
-        when(transactionRepository.findById(transactionId)).thenReturn(Optional.of(transaction));
+        when(transactionRepository.findByIdForUpdate(transactionId)).thenReturn(Optional.of(transaction));
 
         var response = paymentService.processCallback(PaymentMethod.MOMO, Map.of());
 

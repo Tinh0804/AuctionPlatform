@@ -1,8 +1,11 @@
 package com.ecommerce.auctionplatform.modules.payment.application.service;
 
+import com.ecommerce.auctionplatform.config.properties.AppProperties;
 import com.ecommerce.auctionplatform.modules.payment.application.port.in.PaymentDisputeUseCase;
 import com.ecommerce.auctionplatform.modules.payment.application.port.out.AuctionQueryPort;
 import com.ecommerce.auctionplatform.modules.payment.application.port.out.AuctionRecordView;
+import com.ecommerce.auctionplatform.modules.payment.application.port.out.UserPort;
+import com.ecommerce.auctionplatform.modules.payment.application.port.out.UserView;
 import com.ecommerce.auctionplatform.modules.payment.domain.enums.OrderStatus;
 import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionStatus;
 import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionType;
@@ -20,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,12 +31,12 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class PaymentDisputeService implements PaymentDisputeUseCase {
-    private static final BigDecimal FALLBACK_PLATFORM_FEE_RATE = new BigDecimal("0.05");
-
     private final OrderRepository orderRepository;
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
     private final AuctionQueryPort auctionQueryPort;
+    private final UserPort userPort;
+    private final AppProperties appProperties;
 
     @Override
     @Transactional(readOnly = true)
@@ -43,7 +47,7 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
     @Override
     @Transactional
     public void markOrderDisputed(UUID orderId) {
-        Order order = getOrder(orderId);
+        Order order = getOrderForUpdate(orderId);
         order.markAsDisputed();
         orderRepository.save(order);
     }
@@ -51,9 +55,12 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
     @Override
     @Transactional
     public void settleBuyerWin(UUID orderId, UUID disputeId) {
-        Order order = getOrder(orderId);
-        Wallet sellerWallet = getWallet(order.getSellerId());
-        Wallet buyerWallet = getWallet(order.getBuyerId());
+        Order order = getOrderForUpdate(orderId);
+        if (order.getStatus() != OrderStatus.DISPUTED) {
+            throw new AppException(ErrorCode.INVALID_STATUS);
+        }
+        Wallet sellerWallet = getWalletForUpdate(order.getSellerId());
+        Wallet buyerWallet = getWalletForUpdate(order.getBuyerId());
         sellerWallet.deductFrozenBalance(order.getTotalAmount());
         buyerWallet.addBalance(order.getTotalAmount());
         walletRepository.save(sellerWallet);
@@ -67,8 +74,11 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
     @Override
     @Transactional
     public void settleSellerWin(UUID orderId, UUID disputeId, UUID adminId) {
-        Order order = getOrder(orderId);
-        Wallet sellerWallet = getWallet(order.getSellerId());
+        Order order = getOrderForUpdate(orderId);
+        if (order.getStatus() != OrderStatus.DISPUTED) {
+            throw new AppException(ErrorCode.INVALID_STATUS);
+        }
+        Wallet sellerWallet = getWalletForUpdate(order.getSellerId());
         sellerWallet.deductFrozenBalance(order.getTotalAmount());
 
         BigDecimal platformFee = platformFee(order);
@@ -78,13 +88,15 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
         saveTransaction(sellerWallet, sellerReceived, TransactionType.ESCROW_RELEASE,
                 "Giải ngân (Thắng khiếu nại) sản phẩm: " + productName(order), disputeId);
 
-        Wallet adminWallet = walletRepository.findByUserId(adminId).orElseGet(() -> walletRepository.save(Wallet.builder()
-                .userId(adminId)
-                .availableBalance(BigDecimal.ZERO)
-                .frozenBalance(BigDecimal.ZERO)
-                .status(WalletStatus.ACTIVE)
-                .createdAt(LocalDateTime.now())
-                .build()));
+        UUID systemAdminId = userPort.findAdminUser().map(UserView::id).orElse(adminId);
+        Wallet adminWallet = walletRepository.findByUserIdForUpdate(systemAdminId)
+                .orElseGet(() -> walletRepository.save(Wallet.builder()
+                        .userId(systemAdminId)
+                        .availableBalance(BigDecimal.ZERO)
+                        .frozenBalance(BigDecimal.ZERO)
+                        .status(WalletStatus.ACTIVE)
+                        .createdAt(LocalDateTime.now())
+                        .build()));
         if (platformFee.signum() > 0) {
             adminWallet.addBalance(platformFee);
             walletRepository.save(adminWallet);
@@ -108,13 +120,13 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
                 record == null ? null : record.productImageUrl());
     }
 
-    private Order getOrder(UUID orderId) {
-        return orderRepository.findById(orderId)
+    private Order getOrderForUpdate(UUID orderId) {
+        return orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
     }
 
-    private Wallet getWallet(UUID userId) {
-        return walletRepository.findByUserId(userId)
+    private Wallet getWalletForUpdate(UUID userId) {
+        return walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
     }
 
@@ -131,14 +143,18 @@ public class PaymentDisputeService implements PaymentDisputeUseCase {
     private BigDecimal platformFee(Order order) {
         return auctionRecord(order)
                 .map(AuctionRecordView::platformFee)
-                .filter(fee -> fee.signum() >= 0 && fee.compareTo(order.getTotalAmount()) <= 0)
-                .orElseGet(() -> order.getTotalAmount().multiply(FALLBACK_PLATFORM_FEE_RATE));
+                .filter(fee -> fee.signum() > 0 && fee.compareTo(order.getTotalAmount()) <= 0)
+                .orElseGet(() -> order.getTotalAmount()
+                        .multiply(appProperties.platformFeeRate())
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .min(order.getTotalAmount()));
     }
 
     private void saveTransaction(Wallet wallet, BigDecimal amount, TransactionType type, String note, UUID disputeId) {
         transactionRepository.save(Transaction.builder()
                 .walletId(wallet.getId())
                 .amount(amount)
+                .balanceAfter(wallet.getAvailableBalance())
                 .type(type)
                 .status(TransactionStatus.SUCCESS)
                 .note(note)

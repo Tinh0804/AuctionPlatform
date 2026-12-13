@@ -24,6 +24,9 @@ public class Transaction {
         if (response != null) this.gatewayResponse = response;
         this.status = TransactionStatus.FAILED;
     }
+    public void recordBalanceAfter(BigDecimal balanceAfter) {
+        this.balanceAfter = balanceAfter;
+    }
 
     UUID id;
 
@@ -34,6 +37,8 @@ public class Transaction {
     TransactionType type;
 
     BigDecimal amount;
+
+    BigDecimal balanceAfter;
 
     @Builder.Default
     TransactionStatus status = TransactionStatus.PENDING;

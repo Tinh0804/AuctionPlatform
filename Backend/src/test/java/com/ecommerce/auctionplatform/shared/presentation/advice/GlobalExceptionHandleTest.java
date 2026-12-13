@@ -4,6 +4,8 @@ import com.ecommerce.auctionplatform.modules.auction.domain.enums.AuctionDomainE
 import com.ecommerce.auctionplatform.shared.domain.exception.DomainException;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -61,5 +63,23 @@ class GlobalExceptionHandleTest {
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertEquals(404, response.getBody().getStatus());
         assertEquals("ENDPOINT_NOT_FOUND", response.getBody().getProperties().get("code"));
+    }
+
+    @Test
+    void optimisticLockingFailureReturnsConflict409() {
+        var response = handler.handleConcurrencyConflict(new OptimisticLockingFailureException("stale version"));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(409, response.getBody().getStatus());
+        assertEquals("CONCURRENCY_CONFLICT", response.getBody().getProperties().get("code"));
+    }
+
+    @Test
+    void dataIntegrityViolationReturnsConflict409() {
+        var response = handler.handleDataIntegrityViolation(new DataIntegrityViolationException("duplicate key"));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(409, response.getBody().getStatus());
+        assertEquals("DATA_CONFLICT", response.getBody().getProperties().get("code"));
     }
 }

@@ -28,6 +28,10 @@ public class OrderCreationService implements OrderCreationUseCase {
             log.error("Could not find winning record for user {} in auction {}", winnerId, auctionId);
             return;
         }
+        if (orderRepository.findByAuctionRecordId(winnerRecord.id()).isPresent()) {
+            log.info("Order already exists for auctionRecord {}; skipping duplicate creation", winnerRecord.id());
+            return;
+        }
         orderRepository.save(Order.builder()
                 .auctionRecordId(winnerRecord.id())
                 .sellerId(winnerRecord.sellerId())
@@ -35,5 +39,19 @@ public class OrderCreationService implements OrderCreationUseCase {
                 .totalAmount(winnerRecord.finalPrice())
                 .status(OrderStatus.PENDING_PAYMENT)
                 .build());
+    }
+
+    @Override
+    @Transactional
+    public void cancelForAbandonedRecord(UUID auctionRecordId) {
+        orderRepository.findByAuctionRecordId(auctionRecordId)
+                .flatMap(existing -> orderRepository.findByIdForUpdate(existing.getId()))
+                .ifPresent(order -> {
+                    if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+                        order.cancel();
+                        orderRepository.save(order);
+                        log.info("Cancelled unpaid order {} for abandoned auctionRecord {}", order.getId(), auctionRecordId);
+                    }
+                });
     }
 }

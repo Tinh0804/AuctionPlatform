@@ -61,4 +61,8 @@ public class WalletEntity {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @jakarta.persistence.Version
+    @Column(name = "version")
+    private Long version;
 }

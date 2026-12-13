@@ -1,5 +1,6 @@
 package com.ecommerce.auctionplatform.modules.payment.application.service;
 
+import com.ecommerce.auctionplatform.config.properties.AppProperties;
 import com.ecommerce.auctionplatform.modules.payment.application.dto.command.PayEscrowCommand;
 import com.ecommerce.auctionplatform.modules.payment.application.dto.command.InitiateOrderPaymentCommand;
 import com.ecommerce.auctionplatform.modules.payment.application.dto.command.CompleteOrderCommand;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,6 +57,7 @@ public class OrderService implements OrderUseCase {
     OrderMapper orderMapper;
     List<PaymentGatewayPort> paymentGateways;
     DomainEventPublisher domainEventPublisher;
+    AppProperties appProperties;
 
     @Override
     public List<OrderResponse> getMyPurchases() {
@@ -102,16 +105,20 @@ public class OrderService implements OrderUseCase {
 
         Wallet buyerWallet = walletRepository.findByUserId(buyer.id())
                 .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
-        Transaction pendingTransaction = transactionRepository.save(Transaction.builder()
-                .walletId(buyerWallet.getId())
-                .type(TransactionType.ORDER_PAYMENT)
-                .amount(amountToPay)
-                .status(TransactionStatus.PENDING)
-                .gatewayProvider(method.name())
-                .referenceType("ORDER")
-                .referenceId(order.getId())
-                .note("Thanh toán đơn hàng " + order.getId())
-                .build());
+        Transaction pendingTransaction = transactionRepository
+                .findFirstByReferenceTypeAndReferenceIdAndGatewayProviderAndStatusOrderByCreatedAtDesc(
+                        "ORDER", order.getId(), method.name(), TransactionStatus.PENDING)
+                .filter(existing -> existing.getAmount().compareTo(amountToPay) == 0)
+                .orElseGet(() -> transactionRepository.save(Transaction.builder()
+                        .walletId(buyerWallet.getId())
+                        .type(TransactionType.ORDER_PAYMENT)
+                        .amount(amountToPay)
+                        .status(TransactionStatus.PENDING)
+                        .gatewayProvider(method.name())
+                        .referenceType("ORDER")
+                        .referenceId(order.getId())
+                        .note("Thanh toán đơn hàng " + order.getId())
+                        .build()));
 
         PaymentGatewayPort.GatewayPaymentResult response = gateway(method).createPayment(
                 new PaymentGatewayPort.GatewayPaymentRequest(
@@ -130,7 +137,8 @@ public class OrderService implements OrderUseCase {
     @Override
     @Transactional
     public void handleGatewayPaymentSuccess(UUID orderId, BigDecimal paidAmount) {
-        Order order = order(orderId);
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         if (order.getStatus() == OrderStatus.PAID) {
             log.warn("Order {} is already paid; ignoring duplicate callback", orderId);
             return;
@@ -158,7 +166,8 @@ public class OrderService implements OrderUseCase {
         sellerWallet.addFrozenBalance(order.getTotalAmount());
         walletRepository.save(sellerWallet);
         saveTransaction(sellerWallet.getId(), TransactionType.ESCROW_HOLD,
-                order.getTotalAmount(), orderId, "Tạm giữ tiền đơn hàng " + orderId);
+                order.getTotalAmount(), sellerWallet.getAvailableBalance(),
+                orderId, "Tạm giữ tiền đơn hàng " + orderId);
 
         order.markAsPaid();
         orderRepository.save(order);
@@ -180,17 +189,14 @@ public class OrderService implements OrderUseCase {
     @Transactional
     public OrderResponse confirmDeliveryAndReleaseEscrow(UUID orderId) {
         UserView buyer = currentUser();
-        Order order = order(orderId);
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         requireBuyer(order, buyer.id());
         if (order.getStatus() != OrderStatus.PAID && order.getStatus() != OrderStatus.SHIPPING) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
 
-        Wallet sellerWallet = walletRepository.findByUserIdForUpdate(order.getSellerId())
-                .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
-        releaseEscrow(sellerWallet, order.getTotalAmount());
-        saveTransaction(sellerWallet.getId(), TransactionType.ESCROW_RELEASE,
-                order.getTotalAmount(), orderId, "Giải phóng tiền đơn hàng " + orderId);
+        releaseEscrowAndCollectFee(order);
 
         order.markAsCompleted();
         orderRepository.save(order);
@@ -201,7 +207,8 @@ public class OrderService implements OrderUseCase {
     @Transactional
     public OrderResponse updateShippingInfo(UUID orderId, UpdateShippingCommand request) {
         UserView seller = currentUser();
-        Order order = order(orderId);
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         if (!order.getSellerId().equals(seller.id())) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
@@ -219,7 +226,8 @@ public class OrderService implements OrderUseCase {
     @Transactional
     public OrderResponse completeOrderWithReview(UUID orderId, CompleteOrderCommand request) {
         UserView buyer = currentUser();
-        Order order = order(orderId);
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         requireBuyer(order, buyer.id());
         if (order.getStatus() != OrderStatus.PAID && order.getStatus() != OrderStatus.SHIPPING) {
             throw new AppException(ErrorCode.ORDER_NOT_ELIGIBLE_FOR_REVIEW);
@@ -237,32 +245,58 @@ public class OrderService implements OrderUseCase {
                 orderId
         );
 
-        AuctionRecordView record = record(order);
-        BigDecimal platformFee = record.platformFee() == null ? BigDecimal.ZERO : record.platformFee();
-        BigDecimal netAmount = positive(order.getTotalAmount().subtract(platformFee));
-        Wallet sellerWallet = walletRepository.findByUserIdForUpdate(order.getSellerId())
-                .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
-        releaseEscrow(sellerWallet, order.getTotalAmount());
-        if (platformFee.signum() > 0) {
-            sellerWallet.deductBalance(platformFee);
-            walletRepository.save(sellerWallet);
-        }
-        saveTransaction(sellerWallet.getId(), TransactionType.ESCROW_RELEASE,
-                netAmount, orderId, "Giải phóng tiền đơn hàng " + orderId);
-
-        if (platformFee.signum() > 0) {
-            userPort.findAdminUser().flatMap(admin -> walletRepository.findByUserIdForUpdate(admin.id())).ifPresent(adminWallet -> {
-                adminWallet.addBalance(platformFee);
-                walletRepository.save(adminWallet);
-                saveTransaction(adminWallet.getId(), TransactionType.PLATFORM_FEE,
-                        platformFee, orderId, "Phí nền tảng đơn hàng " + orderId);
-            });
-        }
+        BigDecimal netAmount = releaseEscrowAndCollectFee(order);
 
         order.markAsCompleted(request.getRating(), netAmount);
         orderRepository.save(order);
         order.pullDomainEvents().forEach(domainEventPublisher::publish);
         return orderMapper.toOrderResponse(order);
+    }
+
+    private BigDecimal releaseEscrowAndCollectFee(Order order) {
+        AuctionRecordView record = record(order);
+        BigDecimal totalAmount = order.getTotalAmount();
+        BigDecimal platformFee = resolvePlatformFee(record, totalAmount);
+        BigDecimal netAmount = positive(totalAmount.subtract(platformFee));
+
+        Wallet sellerWallet = walletRepository.findByUserIdForUpdate(order.getSellerId())
+                .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
+        if (sellerWallet.getFrozenBalance().compareTo(totalAmount) < 0) {
+            throw new AppException(ErrorCode.INSUFFICIENT_BALANCE);
+        }
+        if (netAmount.signum() > 0) {
+            sellerWallet.unfreezeBalance(netAmount);
+        }
+        if (platformFee.signum() > 0) {
+            sellerWallet.deductFrozenBalance(platformFee);
+        }
+        walletRepository.save(sellerWallet);
+        saveTransaction(sellerWallet.getId(), TransactionType.ESCROW_RELEASE,
+                netAmount, sellerWallet.getAvailableBalance(),
+                order.getId(), "Giải phóng tiền đơn hàng " + order.getId());
+
+        if (platformFee.signum() > 0) {
+            userPort.findAdminUser()
+                    .flatMap(admin -> walletRepository.findByUserIdForUpdate(admin.id()))
+                    .ifPresent(adminWallet -> {
+                        adminWallet.addBalance(platformFee);
+                        walletRepository.save(adminWallet);
+                        saveTransaction(adminWallet.getId(), TransactionType.PLATFORM_FEE,
+                                platformFee, adminWallet.getAvailableBalance(),
+                                order.getId(), "Phí nền tảng đơn hàng " + order.getId());
+                    });
+        }
+        return netAmount;
+    }
+
+    private BigDecimal resolvePlatformFee(AuctionRecordView record, BigDecimal totalAmount) {
+        if (totalAmount == null || totalAmount.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        if (record != null && record.platformFee() != null && record.platformFee().signum() > 0) {
+            return record.platformFee().min(totalAmount);
+        }
+        return totalAmount.multiply(appProperties.platformFeeRate()).setScale(2, RoundingMode.HALF_UP).min(totalAmount);
     }
 
     private void payWithWallet(
@@ -274,6 +308,7 @@ public class OrderService implements OrderUseCase {
     ) {
         Wallet buyerWallet = walletRepository.findByUserIdForUpdate(buyerId)
                 .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
+        buyerWallet.ensureNotFrozen();
         if (buyerWallet.getPinCode() == null) {
             throw new AppException(ErrorCode.WALLET_PIN_NOT_SET);
         }
@@ -296,28 +331,23 @@ public class OrderService implements OrderUseCase {
         walletRepository.save(sellerWallet);
 
         saveTransaction(buyerWallet.getId(), TransactionType.AUCTION_PAYMENT,
-                order.getTotalAmount(), order.getId(), "Thanh toán đơn hàng " + order.getId());
+                order.getTotalAmount(), buyerWallet.getAvailableBalance(),
+                order.getId(), "Thanh toán đơn hàng " + order.getId());
         saveTransaction(sellerWallet.getId(), TransactionType.ESCROW_HOLD,
-                order.getTotalAmount(), order.getId(), "Tạm giữ tiền đơn hàng " + order.getId());
+                order.getTotalAmount(), sellerWallet.getAvailableBalance(),
+                order.getId(), "Tạm giữ tiền đơn hàng " + order.getId());
 
         order.markAsPaid();
         orderRepository.save(order);
         auctionQueryPort.markRecordWon(record.id());
     }
 
-    private void releaseEscrow(Wallet sellerWallet, BigDecimal amount) {
-        if (sellerWallet.getFrozenBalance().compareTo(amount) < 0) {
-            throw new AppException(ErrorCode.INSUFFICIENT_BALANCE);
-        }
-        sellerWallet.unfreezeBalance(amount);
-        walletRepository.save(sellerWallet);
-    }
-
-    private void saveTransaction(UUID walletId, TransactionType type, BigDecimal amount, UUID orderId, String note) {
+    private void saveTransaction(UUID walletId, TransactionType type, BigDecimal amount, BigDecimal balanceAfter, UUID orderId, String note) {
         transactionRepository.save(Transaction.builder()
                 .walletId(walletId)
                 .type(type)
                 .amount(amount)
+                .balanceAfter(balanceAfter)
                 .status(TransactionStatus.SUCCESS)
                 .referenceType("ORDER")
                 .referenceId(orderId)
@@ -326,7 +356,8 @@ public class OrderService implements OrderUseCase {
     }
 
     private Order payableOrder(UUID orderId, UUID buyerId) {
-        Order order = order(orderId);
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         requireBuyer(order, buyerId);
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new AppException(ErrorCode.BAD_REQUEST);

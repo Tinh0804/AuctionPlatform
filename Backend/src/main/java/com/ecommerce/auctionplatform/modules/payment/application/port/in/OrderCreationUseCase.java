@@ -4,4 +4,5 @@ import java.util.UUID;
 
 public interface OrderCreationUseCase {
     void createForWinner(UUID auctionId, UUID winnerId);
+    void cancelForAbandonedRecord(UUID auctionRecordId);
 }

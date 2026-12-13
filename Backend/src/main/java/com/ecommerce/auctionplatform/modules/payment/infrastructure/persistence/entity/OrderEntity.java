@@ -76,4 +76,8 @@ public class OrderEntity {
     @Builder.Default
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @jakarta.persistence.Version
+    @Column(name = "version")
+    private Long version;
 }

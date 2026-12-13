@@ -32,6 +32,16 @@ public class OrderRepositoryImpl implements OrderRepository {
     }
 
     @Override
+    public Optional<Order> findByIdForUpdate(UUID id) {
+        return jpaRepository.findByIdForUpdate(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<Order> findByAuctionRecordId(UUID auctionRecordId) {
+        return jpaRepository.findByAuctionRecordId(auctionRecordId).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Order> findByBuyerIdOrderByCreatedAtDesc(UUID buyerId) {
         return jpaRepository.findByBuyerIdOrderByCreatedAtDesc(buyerId).stream().map(mapper::toDomain).toList();
     }
