@@ -184,8 +184,7 @@ class ArchitectureBoundaryTest {
                         && !importedPackage.startsWith("application.port.in.")
                         && !importedPackage.startsWith("application.port.out.")
                         && !importedPackage.startsWith("application.dto.response.")
-                        && !importedPackage.startsWith("application.event.")
-                        && !importedPackage.startsWith("domain.event.")) {
+                        && !importedPackage.startsWith("application.event.")) {
                     violations.add(source + " bypasses the public contract of " + importedModule
                             + " via " + matcher.group());
                 }
@@ -366,6 +365,100 @@ class ArchitectureBoundaryTest {
             }
         }
 
+        assertTrue(violations.isEmpty(), String.join(System.lineSeparator(), violations));
+    }
+
+    @Test
+    void modulesMustBeFreeOfTransitiveCycles() throws IOException {
+        Set<String> businessModules = Set.of("auction", "dispute", "notification", "payment", "product", "identity");
+        Map<String, Set<String>> graph = new java.util.HashMap<>();
+        businessModules.forEach(m -> graph.put(m, new java.util.HashSet<>()));
+
+        for (Path source : javaSources()) {
+            String module = moduleOf(source);
+            if (!businessModules.contains(module)) {
+                continue;
+            }
+            Matcher matcher = PROJECT_IMPORT.matcher(Files.readString(source));
+            while (matcher.find()) {
+                String imported = matcher.group(1);
+                if (businessModules.contains(imported) && !module.equals(imported)) {
+                    graph.get(module).add(imported);
+                }
+            }
+        }
+
+        List<String> cycles = new ArrayList<>();
+        Map<String, Integer> state = new java.util.HashMap<>(); // 0=unvisited, 1=visiting, 2=done
+        for (String module : businessModules) {
+            detectCycleDfs(module, graph, state, new ArrayList<>(), cycles);
+        }
+        assertTrue(cycles.isEmpty(), "Cyclic module dependencies detected: " + cycles);
+    }
+
+    private void detectCycleDfs(
+            String node,
+            Map<String, Set<String>> graph,
+            Map<String, Integer> state,
+            List<String> path,
+            List<String> cycles
+    ) {
+        int currentState = state.getOrDefault(node, 0);
+        if (currentState == 2) {
+            return;
+        }
+        if (currentState == 1) {
+            int startIdx = path.indexOf(node);
+            cycles.add(String.join(" -> ", path.subList(startIdx, path.size())) + " -> " + node);
+            return;
+        }
+        state.put(node, 1);
+        path.add(node);
+        for (String next : graph.getOrDefault(node, Set.of())) {
+            detectCycleDfs(next, graph, state, path, cycles);
+        }
+        path.remove(path.size() - 1);
+        state.put(node, 2);
+    }
+
+    @Test
+    void integrationEventsMustBeImmutableRecordsImplementingIntegrationEvent() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (Path source : javaSources()) {
+            String normalized = source.toString().replace('\\', '/');
+            if (!normalized.contains("/modules/") || !normalized.contains("/application/event/")) {
+                continue;
+            }
+            if (!source.getFileName().toString().endsWith("IntegrationEvent.java")) {
+                continue;
+            }
+            String content = Files.readString(source);
+            if (!content.contains("record ")) {
+                violations.add(source + " must be an immutable Java record");
+            }
+            if (!content.contains("implements IntegrationEvent")) {
+                violations.add(source + " must implement IntegrationEvent");
+            }
+            if (content.contains(".domain.model.")) {
+                violations.add(source + " exposes a domain model inside an integration contract");
+            }
+        }
+        assertTrue(violations.isEmpty(), String.join(System.lineSeparator(), violations));
+    }
+
+    @Test
+    void criticalTransactionalEntitiesMustDeclareOptimisticVersion() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (Path entityPath : List.of(
+                SOURCE_ROOT.resolve("modules/auction/infrastructure/persistence/entity/AuctionEntity.java"),
+                SOURCE_ROOT.resolve("modules/payment/infrastructure/persistence/entity/WalletEntity.java"),
+                SOURCE_ROOT.resolve("modules/payment/infrastructure/persistence/entity/OrderEntity.java")
+        )) {
+            String content = Files.readString(entityPath);
+            if (!content.contains("@Version") && !content.contains("@jakarta.persistence.Version")) {
+                violations.add(entityPath + " must declare @Version for optimistic locking");
+            }
+        }
         assertTrue(violations.isEmpty(), String.join(System.lineSeparator(), violations));
     }
 

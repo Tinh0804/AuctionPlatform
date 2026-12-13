@@ -126,6 +126,7 @@ com.ecommerce.auctionplatform.modules.{module}/
 │   ├── port/
 │   │   ├── in/                 # Input Ports (UseCases - Controller phụ thuộc vào đây)
 │   │   └── out/                # Output Ports (CatalogPort, SchedulePort, UserPort...)
+│   ├── event/                  # Integration Events (Records implements IntegrationEvent + eventId)
 │   ├── service/                # Application Services (Implement port/in, điều phối nghiệp vụ)
 │   ├── dto/
 │   │   ├── command/            # Command Objects cho tác vụ ghi (CreateAuctionCommand...)
@@ -183,24 +184,23 @@ auction.pullDomainEvents().forEach(eventPublisher::publish);
 ## 6. SỰ KIỆN MIỀN & GIAO TIẾP GIỮA CÁC MODULE (CROSS-MODULE)
 
 ### 6.1. Hướng giao tiếp chuẩn
-1. **Lấy dữ liệu đồng bộ (Sync):** 
+1. **Lấy dữ liệu đồng bộ (Sync Query/Command):** 
    - Module A định nghĩa `port.out` (ví dụ `AuctionCatalogPort`).
    - Module A tạo Adapter trong `infrastructure/adapter/` gọi vào `port.in` công khai của Module B (`ProductUseCase`).
-   - Tuyệt đối **KHÔNG** import trực tiếp Repository hay Entity của module khác.
-2. **Kích hoạt hành động phụ (Async / Side-effects):**
-   - Module A bắn `DomainEvent` qua `DomainEventPublisher`.
-   - Module B tạo Listener hứng sự kiện.
+   - Tuyệt đối **KHÔNG** import trực tiếp Repository, Entity hoặc `domain.*` của module khác (được kiểm tra bởi `ArchitectureBoundaryTest`).
+2. **Tách biệt Domain Events & Integration Events:**
+   - **Domain Events (`modules/{m}/domain/event/`):** Bất biến (Java `record`), phát sinh bên trong `AggregateRoot` và chỉ dùng trong phạm vi nội bộ module nguồn.
+   - **Integration Events (`modules/{m}/application/event/`):** Implement [`IntegrationEvent`](file:///Users/macbookpro/Documents/Study/Java/Project/Auction/Backend/src/main/java/com/ecommerce/auctionplatform/shared/application/event/IntegrationEvent.java) với `eventId` duy nhất (`UUID`), được chuyển đổi đồng bộ qua `*IntegrationEventBridge` tại module nguồn để phát tới module khác mà không rò rỉ lớp Domain.
 
-### 6.2. Quy tắc bắt sự kiện an toàn tuyệt đối (Transaction Boundary)
-Các Listener thực hiện tác vụ phụ (WebSocket, Notification, trừ điểm uy tín) **BẮT BUỘC** sử dụng:
-```java
-@Async("eventTaskExecutor")
-@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-public void onBidPlaced(BidPlacedEvent event) {
-    // 1. Chỉ chạy khi Transaction đã COMMIT thành công vào DB (không lo rollback dữ liệu giả)
-    // 2. Chạy trên ThreadPool riêng (@Async), không làm chậm response của Client!
-}
-```
+### 6.2. Quy tắc bắt sự kiện tin cậy & Chống mất dữ liệu (Không dùng Transactional Outbox)
+Các Listener liên module chạy bất đồng bộ qua [`ReliableIntegrationEventRunner`](file:///Users/macbookpro/Documents/Study/Java/Project/Auction/Backend/src/main/java/com/ecommerce/auctionplatform/shared/infrastructure/event/ReliableIntegrationEventRunner.java) kết hợp `@Async("eventTaskExecutor")` và `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`:
+1. **Transaction Boundary (`AFTER_COMMIT`):** Chỉ chạy khi transaction gốc đã commit vào DB.
+2. **Consumer Idempotency (`processed_events`):** Lưu nguyên tử cặp `(event_id, consumer_name)` trong cùng transaction `REQUIRES_NEW` của consumer để chặn xử lý trùng khi retry.
+3. **Retry & Dead Letter Queue (`dead_letter_events`):** Tự động retry tối đa 3 lần (backoff `100ms`, `300ms`) và ghi vào bảng `dead_letter_events` kèm `correlation_id` nếu thất bại vĩnh viễn. `AsyncConfig` cài sẵn `AsyncUncaughtExceptionHandler` và `CallerRunsPolicy`.
+
+### 6.3. Xử lý Đồng thời (Concurrency) & Toàn vẹn Schema
+- Kết hợp **Pessimistic Write Lock (`FOR UPDATE`)** tại các điểm nóng (`Auction`, `AuctionRecord`, `Wallet`, `Transaction`, `Order`) với **Optimistic Locking (`@Version`)** trên `AuctionEntity`, `WalletEntity`, `OrderEntity` (kiểm tra tự động bởi `ArchitectureBoundaryTest`) và ánh xạ xung đột đồng thời sang **HTTP `409 Conflict`** (`CONCURRENCY_CONFLICT` / `DATA_CONFLICT`).
+- Schema CSDL được quản lý bằng **Flyway migrations (`V1` → `V4`)** tại `src/main/resources/db/migration/`; môi trường Production khuyến nghị bật `FLYWAY_ENABLED=true` và `JPA_DDL_AUTO=validate`.
 
 ---
 
@@ -226,7 +226,7 @@ public void onBidPlaced(BidPlacedEvent event) {
 * **`CorrelationIdFilter`** (Servlet Filter, tầng sớm nhất): 
   - Đón đầu request ngay tại cửa vào Servlet container.
   - Sinh mã `X-Correlation-Id` và đưa vào SLF4J `MDC.put("correlationId", ...)`.
-  - Mọi dòng log ở mọi tầng (`Controller`, `Service`, `Repository`) tự động in kèm `[%X{correlationId}]`.
+  - [`AsyncConfig`](file:///Users/macbookpro/Documents/Study/Java/Project/Auction/Backend/src/main/java/com/ecommerce/auctionplatform/config/AsyncConfig.java) cài đặt `TaskDecorator` để tự động sao chép & dọn dẹp `MDC` xuyên suốt các `@Async` listener threads, giúp mọi dòng log ở mọi tầng và cả `dead_letter_events` đều giữ nguyên `[%X{correlationId}]`.
 * **`RequestTimingInterceptor`** (Spring MVC HandlerInterceptor):
   - `preHandle`: Bấm giờ nano giây khi request chạm đến Spring Controller.
   - `afterCompletion`: Tính tổng thời gian thực thi (`duration_ms`), tên handler (`AuctionController#placeBid`), HTTP status và correlation ID.
