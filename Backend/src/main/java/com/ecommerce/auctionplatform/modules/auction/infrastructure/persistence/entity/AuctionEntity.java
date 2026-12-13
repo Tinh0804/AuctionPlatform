@@ -44,6 +44,12 @@ public class AuctionEntity {
     @Column(name = "deposit_amount", nullable = false, precision = 18, scale = 2)
     BigDecimal depositAmount;
 
+    @Column(name = "reserve_price", precision = 18, scale = 2)
+    BigDecimal reservePrice;
+
+    @Column(name = "buy_now_price", precision = 18, scale = 2)
+    BigDecimal buyNowPrice;
+
     @Column(name = "platform_fee", precision = 18, scale = 2)
     BigDecimal platformFee;
 
@@ -79,5 +85,9 @@ public class AuctionEntity {
 
     @Column(name = "updated_at")
     LocalDateTime updatedAt;
+
+    @Version
+    @Column(name = "version")
+    Long version;
 
     }

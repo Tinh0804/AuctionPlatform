@@ -15,5 +15,5 @@ public interface BidRepository extends RepositoryPort {
 
     int countByAuctionId(UUID auctionId);
     List<Bid> findByAuctionIdOrderByBidTimeDesc(UUID auctionId);
-
+    void clearWinningFlag(UUID auctionId);
 }

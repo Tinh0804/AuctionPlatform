@@ -15,7 +15,13 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "auction_records")
+@Table(
+        name = "auction_records",
+        uniqueConstraints = @UniqueConstraint(
+                name = "ux_auction_records_auction_rank",
+                columnNames = {"auction_id", "winning_rank"}
+        )
+)
 @Data
 @Builder
 @NoArgsConstructor

@@ -46,4 +46,9 @@ public class BidRepositoryImpl implements BidRepository {
         return jpaRepository.findByAuctionIdOrderByBidTimeDesc(auctionId).stream().map(mapper::toDomain).collect(Collectors.toList());
     }
 
+    @Override
+    public void clearWinningFlag(UUID auctionId) {
+        jpaRepository.clearWinningFlag(auctionId);
+    }
+
 }

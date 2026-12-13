@@ -9,8 +9,15 @@ import com.ecommerce.auctionplatform.modules.auction.application.port.out.Auctio
 import com.ecommerce.auctionplatform.modules.auction.application.port.out.AuctionUserPort;
 import com.ecommerce.auctionplatform.modules.auction.application.port.out.AuctionUserView;
 import com.ecommerce.auctionplatform.modules.auction.application.port.out.DepositReservationPort;
+import com.ecommerce.auctionplatform.modules.auction.domain.enums.AuctionRecordStatus;
 import com.ecommerce.auctionplatform.modules.auction.domain.enums.AuctionStatus;
+import com.ecommerce.auctionplatform.modules.auction.domain.event.AuctionEndedEvent;
+import com.ecommerce.auctionplatform.modules.auction.domain.event.AuctionFailedEvent;
+import com.ecommerce.auctionplatform.modules.auction.domain.event.AuctionRecordAbandonedEvent;
+import com.ecommerce.auctionplatform.modules.auction.domain.event.WinnerPromotedEvent;
+import com.ecommerce.auctionplatform.modules.auction.domain.exception.AlreadyLeadingException;
 import com.ecommerce.auctionplatform.modules.auction.domain.model.Auction;
+import com.ecommerce.auctionplatform.modules.auction.domain.model.AuctionRecord;
 import com.ecommerce.auctionplatform.modules.auction.domain.model.Bid;
 import com.ecommerce.auctionplatform.modules.auction.domain.repository.AuctionRecordRepository;
 import com.ecommerce.auctionplatform.modules.auction.domain.repository.AuctionRegistrationRepository;
@@ -37,6 +44,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -152,6 +160,134 @@ class AuctionServiceAntiSnipeTest {
 
         assertThat(auction.getStatus()).isEqualTo(AuctionStatus.FAILED);
         verify(schedulePort, never()).scheduleClosure(eq(auctionId.toString()), any());
+    }
+
+    @Test
+    void placeBidRejectsBidderWhoIsAlreadyLeading() {
+        Auction auction = activeAuction(LocalDateTime.now().plusMinutes(30), 5);
+        Bid currentTop = Bid.builder()
+                .id(UUID.randomUUID())
+                .auction(auction)
+                .userId(bidderId)
+                .bidAmount(new BigDecimal("150"))
+                .isWinning(true)
+                .build();
+        when(auctionRepository.findByIdWithLock(auctionId)).thenReturn(Optional.of(auction));
+        when(bidRepository.findTopByAuctionIdOrderByBidAmountDesc(auctionId)).thenReturn(Optional.of(currentTop));
+
+        assertThatThrownBy(() -> auctionService.placeBid(auctionId, PlaceBidCommand.builder()
+                .bidAmount(new BigDecimal("200"))
+                .build()))
+                .isInstanceOf(AlreadyLeadingException.class);
+        verify(bidRepository, never()).save(any());
+    }
+
+    @Test
+    void placeBidClearsPreviousWinningFlagAndClosesImmediatelyOnBuyNow() {
+        Auction auction = Auction.builder()
+                .id(auctionId)
+                .userId(UUID.randomUUID())
+                .startPrice(new BigDecimal("100"))
+                .currentPrice(new BigDecimal("100"))
+                .stepPrice(new BigDecimal("10"))
+                .depositAmount(BigDecimal.ZERO)
+                .buyNowPrice(new BigDecimal("500"))
+                .timeWindow(new AuctionTimeWindow(LocalDateTime.now().minusHours(1), LocalDateTime.now().plusMinutes(30)))
+                .status(AuctionStatus.ACTIVE)
+                .autoExtend(true)
+                .extendMinutes(5)
+                .build();
+        when(auctionRepository.findByIdWithLock(auctionId)).thenReturn(Optional.of(auction));
+        when(auctionRecordRepository.save(any())).thenAnswer(invocation -> {
+            AuctionRecord r = invocation.getArgument(0);
+            return AuctionRecord.builder()
+                    .id(UUID.randomUUID())
+                    .auction(r.getAuction())
+                    .userId(r.getUserId())
+                    .bid(r.getBid())
+                    .winningRank(r.getWinningRank())
+                    .finalPrice(r.getFinalPrice())
+                    .status(r.getStatus())
+                    .expiryTime(r.getExpiryTime())
+                    .build();
+        });
+
+        auctionService.placeBid(auctionId, PlaceBidCommand.builder()
+                .bidAmount(new BigDecimal("500"))
+                .build());
+
+        verify(bidRepository).clearWinningFlag(auctionId);
+        assertThat(auction.getStatus()).isEqualTo(AuctionStatus.CLOSED);
+        assertThat(auction.getPlatformFee()).isEqualByComparingTo("25.00");
+        verify(eventPublisher).publish(any(AuctionEndedEvent.class));
+        verify(schedulePort, never()).scheduleClosure(any(), any());
+    }
+
+    @Test
+    void closeAuctionFailsAndRefundsWhenReservePriceIsNotMet() {
+        Auction auction = Auction.builder()
+                .id(auctionId)
+                .userId(UUID.randomUUID())
+                .startPrice(new BigDecimal("100"))
+                .currentPrice(new BigDecimal("150"))
+                .stepPrice(new BigDecimal("10"))
+                .depositAmount(BigDecimal.ZERO)
+                .reservePrice(new BigDecimal("200"))
+                .timeWindow(new AuctionTimeWindow(LocalDateTime.now().minusHours(2), LocalDateTime.now().minusMinutes(1)))
+                .status(AuctionStatus.ACTIVE)
+                .build();
+        Bid highestBid = Bid.builder()
+                .id(UUID.randomUUID())
+                .auction(auction)
+                .userId(bidderId)
+                .bidAmount(new BigDecimal("150"))
+                .build();
+        when(auctionRepository.findByIdWithLock(auctionId)).thenReturn(Optional.of(auction));
+        when(bidRepository.findByAuctionIdOrderByBidAmountDesc(auctionId)).thenReturn(List.of(highestBid));
+
+        auctionService.closeAuction(auctionId.toString());
+
+        assertThat(auction.getStatus()).isEqualTo(AuctionStatus.FAILED);
+        verify(auctionRecordRepository, never()).save(any());
+        verify(eventPublisher).publish(any(AuctionFailedEvent.class));
+    }
+
+    @Test
+    void handlePaymentExpiryLocksRecordCancelsAbandonerAndPromotesStandby() {
+        Auction auction = activeAuction(LocalDateTime.now().plusHours(1), 0);
+        UUID abandonerRecordId = UUID.randomUUID();
+        UUID standbyId = UUID.randomUUID();
+        AuctionRecord rank1 = AuctionRecord.builder()
+                .id(abandonerRecordId)
+                .auction(auction)
+                .userId(bidderId)
+                .winningRank(1)
+                .finalPrice(new BigDecimal("300"))
+                .status(AuctionRecordStatus.PENDING_PAYMENT)
+                .expiryTime(LocalDateTime.now().minusMinutes(1))
+                .build();
+        AuctionRecord rank2 = AuctionRecord.builder()
+                .id(UUID.randomUUID())
+                .auction(auction)
+                .userId(standbyId)
+                .winningRank(2)
+                .finalPrice(new BigDecimal("250"))
+                .status(AuctionRecordStatus.LOSE)
+                .expiryTime(LocalDateTime.now().minusMinutes(1))
+                .build();
+        when(auctionRecordRepository.findByIdWithLock(abandonerRecordId)).thenReturn(Optional.of(rank1));
+        when(auctionRecordRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(auctionRecordRepository.findByAuctionIdAndStatusOrderByWinningRankAsc(auctionId, AuctionRecordStatus.LOSE))
+                .thenReturn(List.of(rank2));
+
+        auctionService.handlePaymentExpiry(abandonerRecordId);
+
+        verify(auctionRecordRepository).findByIdWithLock(abandonerRecordId);
+        assertThat(rank1.getStatus()).isEqualTo(AuctionRecordStatus.CANCELLED);
+        assertThat(rank2.getStatus()).isEqualTo(AuctionRecordStatus.PENDING_PAYMENT);
+        verify(eventPublisher).publish(any(AuctionRecordAbandonedEvent.class));
+        verify(eventPublisher).publish(any(WinnerPromotedEvent.class));
+        verify(schedulePort).schedulePaymentExpiry(eq(rank2.getId().toString()), any());
     }
 
     private Auction activeAuction(LocalDateTime endTime, int extendMinutes) {

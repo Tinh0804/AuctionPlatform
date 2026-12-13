@@ -45,14 +45,18 @@ public class AuctionRepositoryImpl implements AuctionRepository {
 
     @Override
     public List<Auction> findByStatusInAndStartTimeBefore(List<AuctionStatus> statuses, LocalDateTime time) {
-        return jpaRepository.findByStatusInAndStartTimeBefore(statuses, time)
-                .stream().map(mapper::toDomain).collect(Collectors.toList());
+        return statuses.stream()
+                .flatMap(status -> jpaRepository.findByStatusAndStartTimeBefore(status.name(), time).stream())
+                .map(mapper::toDomain)
+                .collect(Collectors.toList());
     }
 
     @Override
     public List<Auction> findByStatusInAndEndTimeBefore(List<AuctionStatus> statuses, LocalDateTime time) {
-        return jpaRepository.findByStatusInAndEndTimeBefore(statuses, time)
-                .stream().map(mapper::toDomain).collect(Collectors.toList());
+        return statuses.stream()
+                .flatMap(status -> jpaRepository.findByStatusAndEndTimeBefore(status.name(), time).stream())
+                .map(mapper::toDomain)
+                .collect(Collectors.toList());
     }
 
     @Override

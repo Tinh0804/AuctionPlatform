@@ -14,6 +14,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -37,6 +38,8 @@ public class Auction extends AggregateRoot {
     BigDecimal currentPrice;
     BigDecimal stepPrice;
     BigDecimal depositAmount;
+    BigDecimal reservePrice;
+    BigDecimal buyNowPrice;
     BigDecimal platformFee;
     BigDecimal cancellationFee;
 
@@ -58,6 +61,8 @@ public class Auction extends AggregateRoot {
     LocalDateTime createdAt = LocalDateTime.now();
 
     LocalDateTime updatedAt;
+
+    Long version;
 
     // Convenience Getters để giữ tương thích ngược với các tầng khác
     public LocalDateTime getStartTime() {
@@ -92,6 +97,13 @@ public class Auction extends AggregateRoot {
      * @throws BidTooLowException nếu giá đặt thấp hơn mức tối thiểu
      */
     public void acceptBid(BigDecimal bidAmount) {
+        acceptBid(bidAmount, 5);
+    }
+
+    /**
+     * Chấp nhận một bid hợp lệ với cấu hình anti-snipe window.
+     */
+    public void acceptBid(BigDecimal bidAmount, int antiSnipeWindowMinutes) {
         // EXTENDED là trạng thái legacy (các phiên cũ đã được gia hạn trước bản sửa này).
         // Phiên đang gia hạn vẫn phải nhận bid tiếp, nếu không anti-snipe sẽ tự vô hiệu hoá.
         if (this.status != AuctionStatus.ACTIVE && this.status != AuctionStatus.EXTENDED) {
@@ -104,14 +116,18 @@ public class Auction extends AggregateRoot {
         if (this.timeWindow == null || !this.timeWindow.isOpen()) {
             throw new AuctionEndedException();
         }
-        if (bidAmount == null || bidAmount.compareTo(this.currentPrice.add(this.stepPrice)) < 0) {
+        boolean buyNow = isBuyNowTriggered(bidAmount);
+        if (bidAmount == null
+                || (!buyNow && bidAmount.compareTo(this.currentPrice.add(this.stepPrice)) < 0)
+                || (buyNow && bidAmount.compareTo(this.currentPrice) <= 0)) {
             throw new BidTooLowException();
         }
         this.currentPrice = bidAmount;
 
-        // Tự động gia hạn nếu bid đặt gần thời điểm kết thúc (trong 5 phút cuối)
-        if (Boolean.TRUE.equals(this.autoExtend) && this.extendMinutes != null && this.extendMinutes > 0) {
-            if (this.timeWindow.isNearEnd(5)) {
+        // Mua ngay sẽ kết thúc phiên, không gia hạn anti-snipe
+        if (!buyNow && Boolean.TRUE.equals(this.autoExtend) && this.extendMinutes != null && this.extendMinutes > 0) {
+            int windowMinutes = antiSnipeWindowMinutes > 0 ? antiSnipeWindowMinutes : 5;
+            if (this.timeWindow.isNearEnd(windowMinutes)) {
                 // Chỉ kéo dài timeWindow, KHÔNG đổi status sang EXTENDED.
                 // Lý do: status ACTIVE được dùng cho filter danh sách và cho phép bid tiếp;
                 // EXTENDED khiến phiên biến mất khỏi danh sách "Đang đấu giá" và chặn bid kế tiếp.
@@ -124,8 +140,12 @@ public class Auction extends AggregateRoot {
      * Chấp nhận bid và tự động ghi nhận Domain Event BidPlacedEvent vào AggregateRoot.
      */
     public void acceptBid(BigDecimal bidAmount, UUID bidderId) {
+        acceptBid(bidAmount, bidderId, 5);
+    }
+
+    public void acceptBid(BigDecimal bidAmount, UUID bidderId, int antiSnipeWindowMinutes) {
         LocalDateTime endTimeBefore = getEndTime();
-        acceptBid(bidAmount);
+        acceptBid(bidAmount, antiSnipeWindowMinutes);
         LocalDateTime newEndTime = getEndTime();
         boolean extended = endTimeBefore != null
                 && newEndTime != null
@@ -135,6 +155,31 @@ public class Auction extends AggregateRoot {
                 bidderId,
                 bidAmount,
                 extended ? newEndTime : null));
+    }
+
+    public boolean isBuyNowTriggered(BigDecimal bidAmount) {
+        return bidAmount != null
+                && this.buyNowPrice != null
+                && this.buyNowPrice.signum() > 0
+                && bidAmount.compareTo(this.buyNowPrice) >= 0;
+    }
+
+    public boolean isReserveMet(BigDecimal highestBid) {
+        if (this.reservePrice == null || this.reservePrice.signum() <= 0) {
+            return true;
+        }
+        return highestBid != null && highestBid.compareTo(this.reservePrice) >= 0;
+    }
+
+    public void assignPlatformFee(BigDecimal feeRate, BigDecimal finalPrice) {
+        if (this.platformFee != null && this.platformFee.signum() > 0) {
+            return;
+        }
+        if (feeRate == null || finalPrice == null || finalPrice.signum() <= 0) {
+            this.platformFee = BigDecimal.ZERO;
+            return;
+        }
+        this.platformFee = finalPrice.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

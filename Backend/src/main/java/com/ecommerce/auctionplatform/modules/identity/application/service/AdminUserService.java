@@ -42,7 +42,7 @@ public class AdminUserService implements AdminUserUseCase {
         // Convert deprecated PageResult (domain) → PaginatedResult (application) at this boundary
         return PaginatedResult.of(
                 page.items().stream().map(userMapper::toUserResponse).toList(),
-                page.pageNumber(),
+                pagination.page(),
                 page.pageSize(),
                 page.totalElements());
     }

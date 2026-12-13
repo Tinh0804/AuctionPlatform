@@ -102,6 +102,10 @@ app:
     config-path: ${FIREBASE_CONFIG_PATH:}
   deduct-score: 20
   days-to-expire: 7
+  auto-approve-price-threshold: ${APP_AUTO_APPROVE_THRESHOLD:50000000}
+  payment-deadline-hours: ${APP_PAYMENT_DEADLINE_HOURS:48}
+  anti-snipe-window-minutes: ${APP_ANTI_SNIPE_WINDOW_MINUTES:5}
+  platform-fee-rate: ${APP_PLATFORM_FEE_RATE:0.05}
 
 cloudinary:
   cloud_name: ${CLOUDINARY_CLOUD_NAME:}

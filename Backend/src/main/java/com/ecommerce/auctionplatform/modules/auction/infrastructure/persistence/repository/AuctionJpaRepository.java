@@ -25,8 +25,11 @@ interface AuctionJpaRepository extends JpaRepository<AuctionEntity, UUID>, JpaSp
     @Query("SELECT a FROM AuctionEntity a WHERE a.id = :id")
     Optional<AuctionEntity> findByIdWithLock(@Param("id") UUID id);
     
-    List<AuctionEntity> findByStatusInAndStartTimeBefore(List<AuctionStatus> statuses, LocalDateTime time);
-    List<AuctionEntity> findByStatusInAndEndTimeBefore(List<AuctionStatus> statuses, LocalDateTime time);
+    @Query("SELECT a FROM AuctionEntity a WHERE CAST(a.status AS String) = :status AND a.startTime < :time")
+    List<AuctionEntity> findByStatusAndStartTimeBefore(@Param("status") String status, @Param("time") LocalDateTime time);
+
+    @Query("SELECT a FROM AuctionEntity a WHERE CAST(a.status AS String) = :status AND a.endTime < :time")
+    List<AuctionEntity> findByStatusAndEndTimeBefore(@Param("status") String status, @Param("time") LocalDateTime time);
 
     @Query("SELECT a FROM AuctionEntity a WHERE a.status = :status")
     Page<AuctionEntity> searchByStatus(@Param("status") AuctionStatus status, Pageable pageable);

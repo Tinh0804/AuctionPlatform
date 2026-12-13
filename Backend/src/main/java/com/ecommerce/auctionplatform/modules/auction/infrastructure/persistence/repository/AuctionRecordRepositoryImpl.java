@@ -1,5 +1,6 @@
 package com.ecommerce.auctionplatform.modules.auction.infrastructure.persistence.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -38,8 +39,19 @@ public class AuctionRecordRepositoryImpl implements AuctionRecordRepository {
     }
 
     @Override
+    public Optional<AuctionRecord> findByIdWithLock(UUID id) {
+        return jpaRepository.findByIdWithLock(id).map(mapper::toDomain);
+    }
+
+    @Override
     public List<AuctionRecord> findByAuctionIdAndStatusOrderByWinningRankAsc(UUID auctionId, AuctionRecordStatus status) {
         return jpaRepository.findByAuctionIdAndStatusOrderByWinningRankAsc(auctionId, status)
+                .stream().map(mapper::toDomain).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<AuctionRecord> findByStatusAndExpiryTimeBefore(AuctionRecordStatus status, LocalDateTime time) {
+        return jpaRepository.findByStatusNameAndExpiryTimeBefore(status.name(), time)
                 .stream().map(mapper::toDomain).collect(Collectors.toList());
     }
 }

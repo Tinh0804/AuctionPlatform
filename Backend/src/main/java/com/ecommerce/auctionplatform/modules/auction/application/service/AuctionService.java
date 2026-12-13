@@ -33,6 +33,9 @@ import com.ecommerce.auctionplatform.modules.auction.application.port.out.Auctio
 import com.ecommerce.auctionplatform.modules.auction.application.port.out.DepositReservationPort;
 import com.ecommerce.auctionplatform.modules.auction.application.mapper.AuctionMapper;
 import com.ecommerce.auctionplatform.modules.auction.domain.event.*;
+import com.ecommerce.auctionplatform.modules.auction.domain.exception.AlreadyLeadingException;
+import com.ecommerce.auctionplatform.modules.auction.domain.exception.AuctionNotFoundException;
+import com.ecommerce.auctionplatform.modules.auction.domain.exception.CannotBidOwnAuctionException;
 import com.ecommerce.auctionplatform.modules.auction.domain.valueobject.AuctionSearchCriteria;
 import com.ecommerce.auctionplatform.modules.auction.domain.valueobject.AuctionTimeWindow;
 import com.ecommerce.auctionplatform.shared.application.event.DomainEventPublisher;
@@ -109,8 +112,14 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
             }
         }
 
+        if (request.getBuyNowPrice() != null
+                && request.getBuyNowPrice().signum() > 0
+                && request.getBuyNowPrice().compareTo(request.getStartPrice()) <= 0) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
         AuctionStatus initialStatus = AuctionStatus.APPROVED;
-        if (request.getStartPrice().compareTo(new BigDecimal("50000000")) >= 0) {
+        if (request.getStartPrice().compareTo(appProperties.autoApprovePriceThreshold()) >= 0) {
             initialStatus = AuctionStatus.PENDING;
         }
 
@@ -121,6 +130,8 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
                 .currentPrice(request.getStartPrice())
                 .stepPrice(request.getStepPrice())
                 .depositAmount(request.getDepositAmount())
+                .reservePrice(request.getReservePrice())
+                .buyNowPrice(request.getBuyNowPrice())
                 .timeWindow(new AuctionTimeWindow(request.getStartTime(), request.getEndTime()))
                 .status(initialStatus)
                 .autoExtend(request.getAutoExtend() != null ? request.getAutoExtend() : false)
@@ -229,13 +240,19 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
     @Transactional
     public BidResponse placeBid(UUID auctionId, PlaceBidCommand request) {
         AuctionUserView user = getCurrentUser();
-        // Validation logic
         Auction auction = auctionRepository.findByIdWithLock(auctionId)
-                .orElseThrow(com.ecommerce.auctionplatform.modules.auction.domain.exception.AuctionNotFoundException::new);
+                .orElseThrow(AuctionNotFoundException::new);
 
         if (auction.getUserId().equals(user.id())) {
-            throw new com.ecommerce.auctionplatform.modules.auction.domain.exception.CannotBidOwnAuctionException();
+            throw new CannotBidOwnAuctionException();
         }
+
+        // Không cho phép người đang giữ giá cao nhất tự đặt đè lên chính mình
+        bidRepository.findTopByAuctionIdOrderByBidAmountDesc(auctionId).ifPresent(topBid -> {
+            if (topBid.getUserId().equals(user.id())) {
+                throw new AlreadyLeadingException();
+            }
+        });
 
         if (auction.getDepositAmount().compareTo(BigDecimal.ZERO) > 0) {
             AuctionRegistration reg = auctionRegistrationRepository
@@ -255,20 +272,17 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
             }
         }
 
-        // Ghi lại giờ kết thúc trước khi domain xử lý để phát hiện anti-snipe extension
         LocalDateTime endTimeBefore = auction.getEndTime();
-
-        // Delegate to rich domain model
-        auction.acceptBid(request.getBidAmount(), user.id());
-        auctionRepository.save(auction);
-
-        // Phát tán các Domain Event được tích lũy bên trong Aggregate
+        auction.acceptBid(request.getBidAmount(), user.id(), appProperties.antiSnipeWindowMinutes());
+        auction = auctionRepository.save(auction);
         auction.pullDomainEvents().forEach(eventPublisher::publish);
 
         LocalDateTime newEndTime = auction.getEndTime();
         boolean extended = endTimeBefore != null
                 && newEndTime != null
                 && newEndTime.isAfter(endTimeBefore);
+
+        bidRepository.clearWinningFlag(auctionId);
 
         Bid bid = Bid.builder()
                 .auction(auction)
@@ -280,11 +294,14 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
                 .build();
         bid = bidRepository.save(bid);
 
-        auctionRepository.save(auction);
-
-        // Anti-snipe: Redis key đóng phiên phải được dời theo giờ kết thúc mới.
-        // Nếu bỏ bước này, key cũ vẫn hết hạn đúng giờ gốc và phiên bị đóng sớm.
-        if (extended) {
+        if (auction.isBuyNowTriggered(request.getBidAmount())) {
+            List<Bid> rankedBids = bidRepository.findByAuctionIdOrderByBidAmountDesc(auctionId);
+            if (rankedBids.isEmpty()) {
+                rankedBids = List.of(bid);
+            }
+            settleAuctionBids(auction, rankedBids);
+            log.info("Auction {} closed immediately via buy-now bid {} by {}", auctionId, request.getBidAmount(), user.id());
+        } else if (extended) {
             schedulePort.scheduleClosure(auction.getId().toString(), newEndTime);
             log.info("Auction {} auto-extended to {}", auction.getId(), newEndTime);
         }
@@ -323,49 +340,54 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
 
         List<Bid> bids = bidRepository.findByAuctionIdOrderByBidAmountDesc(auction.getId());
 
-        if (bids.isEmpty()) {
+        if (bids.isEmpty() || !auction.isReserveMet(bids.get(0).getBidAmount())) {
             auction.close(false); // Rich domain logic
             auctionRepository.save(auction);
             auction.pullDomainEvents().forEach(eventPublisher::publish);
         } else {
-            auction.close(true); // Rich domain logic
-            auctionRepository.save(auction);
+            settleAuctionBids(auction, bids);
+        }
+    }
 
-            // Handle top bids and emit Winner event
-            int maxRanks = Math.min(3, bids.size());
-            LocalDateTime paymentDeadline = LocalDateTime.now().plusHours(48);
+    private void settleAuctionBids(Auction auction, List<Bid> bids) {
+        BigDecimal winningPrice = bids.get(0).getBidAmount();
+        auction.assignPlatformFee(appProperties.platformFeeRate(), winningPrice);
+        auction.close(true);
+        auction = auctionRepository.save(auction);
 
-            List<Bid> uniqueTopBids = new ArrayList<>();
-            Set<UUID> seenUsers = new LinkedHashSet<>();
-            for (Bid b : bids) {
-                if (seenUsers.add(b.getUserId())) {
-                    uniqueTopBids.add(b);
-                    if (uniqueTopBids.size() >= maxRanks) break;
-                }
+        int maxRanks = Math.min(3, bids.size());
+        LocalDateTime paymentDeadline = LocalDateTime.now().plusHours(appProperties.paymentDeadlineHours());
+
+        List<Bid> uniqueTopBids = new ArrayList<>();
+        Set<UUID> seenUsers = new LinkedHashSet<>();
+        for (Bid b : bids) {
+            if (seenUsers.add(b.getUserId())) {
+                uniqueTopBids.add(b);
+                if (uniqueTopBids.size() >= maxRanks) break;
             }
+        }
 
-            for (int i = 0; i < uniqueTopBids.size(); i++) {
-                Bid topBid = uniqueTopBids.get(i);
-                int rank = i + 1;
-                AuctionRecordStatus recordStatus = (rank == 1)
-                        ? AuctionRecordStatus.PENDING_PAYMENT
-                        : AuctionRecordStatus.LOSE;
+        for (int i = 0; i < uniqueTopBids.size(); i++) {
+            Bid topBid = uniqueTopBids.get(i);
+            int rank = i + 1;
+            AuctionRecordStatus recordStatus = (rank == 1)
+                    ? AuctionRecordStatus.PENDING_PAYMENT
+                    : AuctionRecordStatus.LOSE;
 
-                AuctionRecord record = AuctionRecord.builder()
-                        .auction(auction)
-                        .userId(topBid.getUserId())
-                        .bid(topBid)
-                        .winningRank(rank)
-                        .finalPrice(topBid.getBidAmount())
-                        .status(recordStatus)
-                        .expiryTime(paymentDeadline)
-                        .build();
-                auctionRecordRepository.save(record);
+            AuctionRecord record = AuctionRecord.builder()
+                    .auction(auction)
+                    .userId(topBid.getUserId())
+                    .bid(topBid)
+                    .winningRank(rank)
+                    .finalPrice(topBid.getBidAmount())
+                    .status(recordStatus)
+                    .expiryTime(paymentDeadline)
+                    .build();
+            record = auctionRecordRepository.save(record);
 
-                if (rank == 1) {
-                    schedulePort.schedulePaymentExpiry(record.getId().toString(), paymentDeadline);
-                    eventPublisher.publish(new AuctionEndedEvent(auction.getId(), topBid.getUserId(), topBid.getBidAmount()));
-                }
+            if (rank == 1) {
+                schedulePort.schedulePaymentExpiry(record.getId().toString(), paymentDeadline);
+                eventPublisher.publish(new AuctionEndedEvent(auction.getId(), topBid.getUserId(), topBid.getBidAmount()));
             }
         }
     }
@@ -441,7 +463,32 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
 
     @Transactional
     public void processAllStuckEntities() {
-        // ... (Keep existing implementation simplified)
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Auction> overdueActivations = auctionRepository
+                .findByStatusInAndStartTimeBefore(List.of(AuctionStatus.APPROVED), now);
+        for (Auction candidate : overdueActivations) {
+            auctionRepository.findByIdWithLock(candidate.getId()).ifPresent(locked -> {
+                if (locked.getStatus() == AuctionStatus.APPROVED
+                        && locked.getStartTime() != null
+                        && !locked.getStartTime().isAfter(now)) {
+                    locked.activate();
+                    auctionRepository.save(locked);
+                }
+            });
+        }
+
+        List<Auction> overdueClosures = auctionRepository
+                .findByStatusInAndEndTimeBefore(List.of(AuctionStatus.ACTIVE, AuctionStatus.EXTENDED), now);
+        for (Auction candidate : overdueClosures) {
+            closeAuction(candidate.getId().toString());
+        }
+
+        List<AuctionRecord> overduePayments = auctionRecordRepository
+                .findByStatusAndExpiryTimeBefore(AuctionRecordStatus.PENDING_PAYMENT, now);
+        for (AuctionRecord candidate : overduePayments) {
+            handlePaymentExpiry(candidate.getId());
+        }
     }
 
     @Transactional
@@ -451,8 +498,8 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
 
         record.cancel();
         auctionRecordRepository.save(record);
+        eventPublisher.publish(new AuctionRecordAbandonedEvent(auction.getId(), record.getId(), abandonerId));
 
-        // Publish event so Payment module handles deposit logic
         AuctionRegistration reg = auctionRegistrationRepository
                 .findByAuctionIdAndUserId(auction.getId(), abandonerId)
                 .orElse(null);
@@ -469,10 +516,10 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
 
         if (!standbyRecords.isEmpty()) {
             AuctionRecord nextRecord = standbyRecords.get(0);
-            LocalDateTime newDeadline = LocalDateTime.now().plusHours(48);
+            LocalDateTime newDeadline = LocalDateTime.now().plusHours(appProperties.paymentDeadlineHours());
             nextRecord.promote(newDeadline);
-            auctionRecordRepository.save(nextRecord);
-            
+            nextRecord = auctionRecordRepository.save(nextRecord);
+
             schedulePort.schedulePaymentExpiry(nextRecord.getId().toString(), newDeadline);
             eventPublisher.publish(new WinnerPromotedEvent(auction.getId(), nextRecord.getUserId(), newDeadline));
         } else {
@@ -484,7 +531,8 @@ public class AuctionService implements AuctionUseCase, AdminAuctionUseCase {
 
     @Transactional
     public void handlePaymentExpiry(UUID recordId) {
-        AuctionRecord record = getAuctionRecord(recordId);
+        AuctionRecord record = auctionRecordRepository.findByIdWithLock(recordId)
+                .orElseThrow(AuctionNotFoundException::new);
         if (record.getStatus() == AuctionRecordStatus.PENDING_PAYMENT) {
             handleOneAbandonedRecord(record);
         }
