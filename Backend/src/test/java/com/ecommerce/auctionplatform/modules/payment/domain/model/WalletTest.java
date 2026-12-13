@@ -1,7 +1,7 @@
-package com.ecommerce.auctionplatform.payment.domain.model;
+package com.ecommerce.auctionplatform.modules.payment.domain.model;
 
-import com.ecommerce.auctionplatform.payment.domain.exception.InsufficientBalanceException;
-import com.ecommerce.auctionplatform.payment.domain.exception.InvalidAmountException;
+import com.ecommerce.auctionplatform.modules.payment.domain.exception.InsufficientBalanceException;
+import com.ecommerce.auctionplatform.modules.payment.domain.exception.InvalidAmountException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

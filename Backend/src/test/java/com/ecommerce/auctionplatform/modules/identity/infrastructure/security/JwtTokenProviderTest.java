@@ -1,7 +1,8 @@
-package com.ecommerce.auctionplatform.identity.infrastructure.security;
+package com.ecommerce.auctionplatform.modules.identity.infrastructure.security;
 
+import com.ecommerce.auctionplatform.config.properties.JwtProperties;
 import com.ecommerce.auctionplatform.shared.application.exception.AppException;
-import com.ecommerce.auctionplatform.identity.application.port.out.TokenProvider;
+import com.ecommerce.auctionplatform.modules.identity.application.port.out.TokenProvider;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -15,7 +16,7 @@ class JwtTokenProviderTest {
 
     @Test
     void generatedTokenExposesOnlyFrameworkNeutralVerifiedClaims() {
-        JwtTokenProvider provider = new JwtTokenProvider(SIGNER_KEY, 60, 120);
+        JwtTokenProvider provider = new JwtTokenProvider(new JwtProperties(SIGNER_KEY, 60, 120));
         UUID accountId = UUID.randomUUID();
         UUID profileId = UUID.randomUUID();
 
@@ -31,7 +32,7 @@ class JwtTokenProviderTest {
 
     @Test
     void invalidTokenIsConvertedToApplicationError() {
-        JwtTokenProvider provider = new JwtTokenProvider(SIGNER_KEY, 60, 120);
+        JwtTokenProvider provider = new JwtTokenProvider(new JwtProperties(SIGNER_KEY, 60, 120));
 
         assertThrows(AppException.class, () -> provider.verify("not-a-jwt", false));
     }

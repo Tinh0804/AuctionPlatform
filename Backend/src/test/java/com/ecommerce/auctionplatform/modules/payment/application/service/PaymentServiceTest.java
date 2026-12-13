@@ -1,13 +1,13 @@
-package com.ecommerce.auctionplatform.payment.application.service;
+package com.ecommerce.auctionplatform.modules.payment.application.service;
 
-import com.ecommerce.auctionplatform.payment.application.port.out.PaymentGatewayPort;
-import com.ecommerce.auctionplatform.payment.domain.enums.PaymentMethod;
-import com.ecommerce.auctionplatform.payment.domain.enums.TransactionStatus;
-import com.ecommerce.auctionplatform.payment.domain.enums.TransactionType;
-import com.ecommerce.auctionplatform.payment.domain.model.Transaction;
-import com.ecommerce.auctionplatform.payment.domain.model.Wallet;
-import com.ecommerce.auctionplatform.payment.domain.repository.TransactionRepository;
-import com.ecommerce.auctionplatform.payment.domain.repository.WalletRepository;
+import com.ecommerce.auctionplatform.modules.payment.application.port.out.PaymentGatewayPort;
+import com.ecommerce.auctionplatform.modules.payment.domain.enums.PaymentMethod;
+import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionStatus;
+import com.ecommerce.auctionplatform.modules.payment.domain.enums.TransactionType;
+import com.ecommerce.auctionplatform.modules.payment.domain.model.Transaction;
+import com.ecommerce.auctionplatform.modules.payment.domain.model.Wallet;
+import com.ecommerce.auctionplatform.modules.payment.domain.repository.TransactionRepository;
+import com.ecommerce.auctionplatform.modules.payment.domain.repository.WalletRepository;
 import com.ecommerce.auctionplatform.shared.application.event.DomainEventPublisher;
 import com.ecommerce.auctionplatform.shared.application.port.out.CurrentUserProvider;
 import org.junit.jupiter.api.BeforeEach;

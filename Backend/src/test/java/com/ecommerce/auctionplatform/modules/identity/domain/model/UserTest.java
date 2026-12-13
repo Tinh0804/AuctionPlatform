@@ -1,4 +1,4 @@
-package com.ecommerce.auctionplatform.identity.domain.model;
+package com.ecommerce.auctionplatform.modules.identity.domain.model;
 
 import org.junit.jupiter.api.Test;
 

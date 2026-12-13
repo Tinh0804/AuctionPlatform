@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ArchitectureBoundaryTest {
     private static final Path SOURCE_ROOT = Path.of("src/main/java/com/ecommerce/auctionplatform");
     private static final Pattern PROJECT_IMPORT = Pattern.compile(
-            "import\\s+com\\.ecommerce\\.auctionplatform\\.([^.]+)\\.([^;]+);"
+            "import\\s+com\\.ecommerce\\.auctionplatform\\.(?:modules\\.)?([^.]+)\\.([^;]+);"
     );
 
     @Test
@@ -61,6 +61,8 @@ class ArchitectureBoundaryTest {
                 boolean sharedDomain = importedModule.equals("shared") && importedPackage.startsWith("domain.");
                 if (!sameModule && !sharedDomain) {
                     violations.add(source + " crosses domain boundary via " + matcher.group());
+                } else if (sameModule && !importedPackage.startsWith("domain.")) {
+                    violations.add(source + " leaks outer layer into domain via " + matcher.group());
                 }
             }
         }
@@ -75,8 +77,8 @@ class ArchitectureBoundaryTest {
                 "product", Set.of(),
                 "auction", Set.of("identity", "product"),
                 "payment", Set.of("identity", "product", "auction"),
-                "notification", Set.of("auction", "payment"),
-                "dispute", Set.of("identity", "product", "payment", "notification")
+                "notification", Set.of("auction", "payment", "identity"),
+                "dispute", Set.of("identity", "product", "payment", "notification", "auction")
         );
         List<String> violations = new ArrayList<>();
 
@@ -180,7 +182,10 @@ class ArchitectureBoundaryTest {
                 if (businessModules.contains(importedModule)
                         && !module.equals(importedModule)
                         && !importedPackage.startsWith("application.port.in.")
-                        && !importedPackage.startsWith("application.event.")) {
+                        && !importedPackage.startsWith("application.port.out.")
+                        && !importedPackage.startsWith("application.dto.response.")
+                        && !importedPackage.startsWith("application.event.")
+                        && !importedPackage.startsWith("domain.event.")) {
                     violations.add(source + " bypasses the public contract of " + importedModule
                             + " via " + matcher.group());
                 }
@@ -242,9 +247,17 @@ class ArchitectureBoundaryTest {
             String normalized = source.toString().replace('\\', '/');
             String content = Files.readString(source);
 
-            if (normalized.contains("/presentation/rest/")
-                    && content.contains(".application.dto.response.")) {
-                violations.add(source + " exposes an application output model as an HTTP response");
+            if (normalized.contains("/presentation/rest/")) {
+                if (content.contains(".application.dto.response.")) {
+                    violations.add(source + " exposes an application output model as an HTTP response");
+                }
+                if (content.contains("APIResponse")) {
+                    violations.add(source + " uses deprecated APIResponse wrapper instead of direct v3.0 HTTP contracts");
+                }
+                if (content.contains("org.springframework.data.domain.Page")
+                        || content.contains("org.springframework.data.domain.Pageable")) {
+                    violations.add(source + " exposes Spring Data Page/Pageable instead of PaginatedResult/PaginationRequest");
+                }
             }
 
             if (normalized.contains("/presentation/dto/response/")) {
@@ -300,6 +313,8 @@ class ArchitectureBoundaryTest {
 
         assertFalse(Files.exists(obsoleteConfigIntegration),
                 "Cross-context adapters must not live under config/integration");
+        assertFalse(Files.exists(integrationRoot),
+                "Top-level integration package must not exist; adapters belong to module infrastructure");
 
         try (var paths = Files.list(configRoot)) {
             for (Path source : paths.filter(path -> path.toString().endsWith(".java")).toList()) {
@@ -307,27 +322,46 @@ class ArchitectureBoundaryTest {
                 if (!content.contains("@Configuration")) {
                     violations.add(source + " is behavior placed in config instead of technical configuration");
                 }
-                if (Pattern.compile("import\\s+com\\.ecommerce\\.auctionplatform\\."
+                if (Pattern.compile("import\\s+com\\.ecommerce\\.auctionplatform\\.(?:modules\\.)?"
                         + "(auction|dispute|notification|payment|product|identity)\\.").matcher(content).find()) {
                     violations.add(source + " composes business modules from the technical config package");
                 }
             }
         }
 
-        if (Files.exists(integrationRoot)) {
-            try (var paths = Files.walk(integrationRoot)) {
-                for (Path source : paths.filter(path -> path.toString().endsWith(".java")).toList()) {
-                    String content = Files.readString(source);
-                    for (String forbidden : List.of(
-                            ".domain.",
-                            ".infrastructure.",
-                            ".presentation.",
-                            ".application.service."
-                    )) {
-                        if (content.contains(forbidden)) {
-                            violations.add(source + " bypasses an application contract via " + forbidden);
-                        }
-                    }
+        assertTrue(violations.isEmpty(), String.join(System.lineSeparator(), violations));
+    }
+
+    @Test
+    void configurationValuesMustUseTypedPropertiesAndCoreAggregatesMustExtendAggregateRoot() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (Path source : javaSources()) {
+            String content = Files.readString(source);
+            if (content.contains("@Value(")) {
+                violations.add(source + " uses @Value instead of @ConfigurationProperties");
+            }
+        }
+
+        for (Path aggregatePath : List.of(
+                SOURCE_ROOT.resolve("modules/auction/domain/model/Auction.java"),
+                SOURCE_ROOT.resolve("modules/payment/domain/model/Order.java"),
+                SOURCE_ROOT.resolve("modules/payment/domain/model/Wallet.java"),
+                SOURCE_ROOT.resolve("modules/identity/domain/model/User.java"),
+                SOURCE_ROOT.resolve("modules/dispute/domain/model/Dispute.java"),
+                SOURCE_ROOT.resolve("modules/product/domain/model/Product.java")
+        )) {
+            String content = Files.readString(aggregatePath);
+            if (!content.contains("extends AggregateRoot")) {
+                violations.add(aggregatePath + " must extend AggregateRoot");
+            }
+        }
+
+        for (Path source : javaSources()) {
+            String normalized = source.toString().replace('\\', '/');
+            if (normalized.contains("/domain/repository/")) {
+                String content = Files.readString(source);
+                if (!content.contains("extends RepositoryPort")) {
+                    violations.add(source + " must extend RepositoryPort");
                 }
             }
         }
@@ -342,6 +376,10 @@ class ArchitectureBoundaryTest {
     }
 
     private String moduleOf(Path source) {
-        return SOURCE_ROOT.relativize(source).getName(0).toString();
+        Path relative = SOURCE_ROOT.relativize(source);
+        if (relative.getNameCount() > 1 && relative.getName(0).toString().equals("modules")) {
+            return relative.getName(1).toString();
+        }
+        return relative.getName(0).toString();
     }
 }

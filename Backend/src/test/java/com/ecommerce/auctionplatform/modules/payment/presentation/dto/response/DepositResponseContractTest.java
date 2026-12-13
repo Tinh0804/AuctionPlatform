@@ -1,4 +1,4 @@
-package com.ecommerce.auctionplatform.payment.presentation.dto.response;
+package com.ecommerce.auctionplatform.modules.payment.presentation.dto.response;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

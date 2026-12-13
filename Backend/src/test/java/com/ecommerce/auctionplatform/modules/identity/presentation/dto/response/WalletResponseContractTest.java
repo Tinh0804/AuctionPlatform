@@ -1,4 +1,4 @@
-package com.ecommerce.auctionplatform.identity.presentation.dto.response;
+package com.ecommerce.auctionplatform.modules.identity.presentation.dto.response;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
